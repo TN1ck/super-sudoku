@@ -1,6 +1,6 @@
 import * as React from "react";
 import clsx from "clsx";
-import {useTranslation} from "react-i18next";
+import {useTranslation} from "src/i18n";
 import {useTheme} from "src/context/ThemeContext";
 import {THEMES} from "src/lib/themes";
 
@@ -10,7 +10,7 @@ const ThemeSelector: React.FC = () => {
 
   return (
     <div className="border-t border-border pt-3">
-      <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">{t("theme")}</div>
+      <div className="mb-2 text-xs font-semibold tracking-wide text-ink-muted uppercase">{t("theme")}</div>
       <div className="grid grid-cols-1 gap-1.5" role="group" aria-label={t("theme")}>
         {THEMES.map((item) => {
           const isSelected = theme === item.id;

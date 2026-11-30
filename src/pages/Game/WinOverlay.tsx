@@ -1,6 +1,6 @@
 import * as React from "react";
-import {Link} from "@tanstack/react-router";
-import {useTranslation} from "react-i18next";
+import {Link} from "src/context/RouterContext";
+import {useTranslation} from "src/i18n";
 import Button from "src/components/Button";
 import {GameState} from "src/context/GameContext";
 import {parseSudoku, stringifySudoku} from "src/lib/engine/utility";
@@ -115,7 +115,7 @@ export const WinOverlay = ({gameState, onAdvance}: {gameState: GameState; onAdva
   const {t} = useTranslation();
 
   return (
-    <div className="absolute bottom-0 left-0 right-0 top-0 z-30 flex items-center justify-center rounded-sm bg-overlay/85 text-ink backdrop-blur-[2px] print:hidden">
+    <div className="absolute top-0 right-0 bottom-0 left-0 z-30 flex items-center justify-center rounded-sm bg-overlay/85 text-ink backdrop-blur-[2px] print:hidden">
       <div className="grid gap-8">
         <div className="flex justify-center text-2xl">{t("congrats")}</div>
         <div className="text-md flex justify-center">

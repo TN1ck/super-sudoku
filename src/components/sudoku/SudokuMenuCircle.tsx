@@ -35,12 +35,8 @@ const TAU = Math.PI * 2;
 const CIRCLE_RADIUS = 45;
 const RAD_PER_STEP = TAU / SUDOKU_NUMBERS.length;
 
-const NUMBER_SLICE_COLORS = ["rgb(var(--color-circle-1))", "rgb(var(--color-circle-2))", "rgb(var(--color-circle-3))"];
-const NOTE_SLICE_COLORS = [
-  "rgb(var(--color-circle-note-1))",
-  "rgb(var(--color-circle-note-2))",
-  "rgb(var(--color-circle-note-3))",
-];
+const NUMBER_SLICE_COLORS = ["var(--color-circle-1)", "var(--color-circle-2)", "var(--color-circle-3)"];
+const NOTE_SLICE_COLORS = ["var(--color-circle-note-1)", "var(--color-circle-note-2)", "var(--color-circle-note-3)"];
 
 const MenuCirclePart = React.memo(
   ({
@@ -93,7 +89,7 @@ const MenuCirclePart = React.memo(
           x={x}
           y={y}
           style={{
-            fill: "rgb(var(--color-circle-text))",
+            fill: "var(--color-circle-text)",
             textAnchor: "middle",
             pointerEvents: "none",
           }}
@@ -119,7 +115,7 @@ const MenuCircle: React.FC<{
 
   return (
     <svg
-      className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 transform select-none md:block"
+      className="absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 transform select-none md:block"
       data-testid="sudoku-menu-circle"
       style={{
         height: CIRCLE_RADIUS * 4,

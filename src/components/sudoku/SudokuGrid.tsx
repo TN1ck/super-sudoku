@@ -245,7 +245,7 @@ export const GridCellNumber = ({
         "text-digit-user": !initial && !highlight && !conflict,
         "text-digit-conflict": conflict && !initial,
         "print:font-bold print:text-black": initial,
-        "print:font-normal print:text-gray-600": !initial,
+        "print:font-normal print:text-ink-muted": !initial,
         "hidden print:block": hiddenOnScreen,
       },
     )}

@@ -1,9 +1,7 @@
-import React, {useEffect} from "react";
-import hotkeys from "hotkeys-js";
+import React from "react";
 import {GameStateMachine} from "src/context/GameContext";
 import MenuShortcuts from "./MenuShortcuts";
 import GridShortcuts, {GridShortcutsProps} from "./GridShortcuts";
-import {ShortcutScope} from "./ShortcutScope";
 
 interface ShortcutsProps extends GridShortcutsProps {
   gameState: GameStateMachine;
@@ -12,20 +10,10 @@ interface ShortcutsProps extends GridShortcutsProps {
 }
 
 const Shortcuts: React.FC<ShortcutsProps> = ({gameState, continueGame, disabled = false, ...gridProps}) => {
-  useEffect(() => {
-    if (disabled) {
-      hotkeys.setScope(ShortcutScope.Modal);
-    } else if (gameState === GameStateMachine.paused) {
-      hotkeys.setScope(ShortcutScope.Menu);
-    } else if (gameState === GameStateMachine.running) {
-      hotkeys.setScope(ShortcutScope.Game);
-    }
-  }, [disabled, gameState]);
-
   return (
     <>
-      <MenuShortcuts continueGame={continueGame} />
-      <GridShortcuts {...gridProps} />
+      <MenuShortcuts enabled={!disabled && gameState === GameStateMachine.paused} continueGame={continueGame} />
+      <GridShortcuts enabled={!disabled && gameState === GameStateMachine.running} {...gridProps} />
     </>
   );
 };

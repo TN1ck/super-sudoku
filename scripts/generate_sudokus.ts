@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import {program} from "commander";
+import {parseArgs} from "node:util";
 import * as generate from "../src/lib/engine/generate_bitmask";
 import * as solverAC3 from "../src/lib/engine/solverAC3_bitmask";
 import {stringifySudoku} from "../src/lib/engine/utility";
@@ -8,17 +8,25 @@ import {DIFFICULTY, SimpleSudoku} from "../src/lib/engine/types";
 import {createSeededRandom} from "../src/lib/engine/seededRandom";
 import {extractPuzzleLines} from "./sudokuChunksPlugin";
 
-program
-  .version("0.0.1")
-  .option("-n, --number <n>", "Number of sudokus to generate", (n) => parseInt(n, 10), 20)
-  .option(
-    "-d, --difficulty [type]",
-    "Difficulty [easy], [medium], [hard], [expert], [evil]",
-    /^(easy|medium|hard|expert|evil)$/i,
-    "medium",
-  )
-  .option("-o, --output <path>", "Output file path (defaults to sudokus/<difficulty>.txt)")
-  .parse(process.argv);
+const {values} = parseArgs({
+  options: {
+    number: {type: "string", short: "n", default: "20"},
+    difficulty: {type: "string", short: "d", default: "medium"},
+    output: {type: "string", short: "o"},
+    help: {type: "boolean", short: "h", default: false},
+  },
+});
+
+if (values.help) {
+  console.log(`Usage: generate_sudokus.ts [options]
+
+Options:
+  -n, --number <n>          Number of sudokus to generate (default: 20)
+  -d, --difficulty <type>   Difficulty: easy, medium, hard, expert, evil (default: medium)
+  -o, --output <path>       Output file path (defaults to sudokus/<difficulty>.txt)
+  -h, --help                Show help`);
+  process.exit(0);
+}
 
 const mapping: Record<string, DIFFICULTY> = {
   easy: DIFFICULTY.EASY,
@@ -28,10 +36,20 @@ const mapping: Record<string, DIFFICULTY> = {
   evil: DIFFICULTY.EVIL,
 };
 
-const options = program.opts<{number: number; difficulty: string; output?: string}>();
-const difficulty = options.difficulty.toLowerCase();
+const difficulty = values.difficulty.toLowerCase();
 const sudokuDifficulty = mapping[difficulty];
-const outputPath = path.resolve(options.output ?? path.join("sudokus", `${difficulty}.txt`));
+if (sudokuDifficulty === undefined) {
+  console.error(`Invalid difficulty "${values.difficulty}". Expected one of: easy, medium, hard, expert, evil.`);
+  process.exit(1);
+}
+
+const number = Number.parseInt(values.number, 10);
+if (!Number.isInteger(number) || number < 0) {
+  console.error(`Invalid number "${values.number}". Expected a non-negative integer.`);
+  process.exit(1);
+}
+
+const outputPath = path.resolve(values.output ?? path.join("sudokus", `${difficulty}.txt`));
 
 fs.mkdirSync(path.dirname(outputPath), {recursive: true});
 
@@ -61,7 +79,6 @@ function writeSudoku(sudoku: SimpleSudoku): boolean {
   return true;
 }
 
-const number = options.number;
 console.log(
   `Generate ${number} "${difficulty}" sudoku puzzles into ${outputPath} (${existingSudokus.size} existing puzzles)`,
 );

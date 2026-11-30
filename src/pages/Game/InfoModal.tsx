@@ -6,15 +6,15 @@ import {
   Backspace,
   Copy,
   Hash,
-  type Icon as PhosphorIcon,
+  type IconComponent,
   Info,
   Keyboard,
   Lightbulb,
   NotePencil,
   Pause,
   X,
-} from "@phosphor-icons/react";
-import {useTranslation} from "react-i18next";
+} from "src/components/Icons";
+import {useTranslation} from "src/i18n";
 import Button from "src/components/Button";
 
 export type InfoPanelType = "shortcuts" | "about";
@@ -35,7 +35,7 @@ type ShortcutKey =
   | "redo"
   | "copy_paste_notes";
 
-const SHORTCUT_ITEMS: ReadonlyArray<{key: ShortcutKey; Icon: PhosphorIcon}> = [
+const SHORTCUT_ITEMS: ReadonlyArray<{key: ShortcutKey; Icon: IconComponent}> = [
   {key: "arrow_keys", Icon: ArrowsOutCardinal},
   {key: "number_keys", Icon: Hash},
   {key: "backspace", Icon: Backspace},
@@ -69,7 +69,7 @@ const KeyCombo: React.FC<{keys: string}> = ({keys}) => {
       {parts.map((part, index) => (
         <React.Fragment key={`${part}-${index}`}>
           {index > 0 && <span className="text-xs text-ink-muted">+</span>}
-          <kbd className="inline-flex min-w-6 items-center justify-center rounded border border-border bg-surface-subtle px-2 py-0.5 font-mono text-xs font-semibold leading-tight text-ink shadow-[0_1px_0_rgb(var(--color-border))]">
+          <kbd className="inline-flex min-w-6 items-center justify-center rounded-sm border border-border bg-surface-subtle px-2 py-0.5 font-mono text-xs leading-tight font-semibold text-ink shadow-[0_1px_0_var(--color-border)]">
             {part}
           </kbd>
         </React.Fragment>
@@ -128,7 +128,8 @@ export const InfoModal: React.FC<InfoModalProps> = ({panel, onClose}) => {
           </div>
           <Button
             aria-label={t("close")}
-            className="flex h-8 w-8 items-center justify-center p-0 md:h-8 md:w-8 md:p-0"
+            size="none"
+            className="flex h-8 w-8 items-center justify-center p-0"
             onClick={onClose}
           >
             <X className="h-4 w-4" aria-hidden="true" />

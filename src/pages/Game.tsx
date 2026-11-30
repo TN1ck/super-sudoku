@@ -1,8 +1,8 @@
 import * as React from "react";
 import {useEffect} from "react";
-import {Check, ShareNetwork} from "@phosphor-icons/react";
-import {useLocation, useNavigate} from "@tanstack/react-router";
-import {useTranslation} from "react-i18next";
+import {Check, ShareNetwork} from "src/components/Icons";
+import {useLocation, useNavigate} from "src/context/RouterContext";
+import {useTranslation} from "src/i18n";
 
 import Button from "src/components/Button";
 import {DarkModeButton} from "src/components/DarkModeButton";
@@ -60,7 +60,7 @@ function resetBoardCells(cells: Cell[]): Cell[] {
   return simpleSudokuToCells(simpleSudoku, solved.sudoku ?? undefined);
 }
 
-const headerActionButtonClassName = "h-8 whitespace-nowrap px-2.5 text-sm md:h-10 md:px-4 md:text-base";
+const headerActionButtonClassName = "h-8 whitespace-nowrap px-2.5 py-1 text-sm md:h-10 md:px-4 md:py-2 md:text-base";
 
 function PauseButton({
   disabled,
@@ -75,7 +75,12 @@ function PauseButton({
 }) {
   const {t} = useTranslation();
   return (
-    <Button disabled={disabled} className={headerActionButtonClassName} onClick={paused ? continueGame : pauseGame}>
+    <Button
+      disabled={disabled}
+      size="none"
+      className={headerActionButtonClassName}
+      onClick={paused ? continueGame : pauseGame}
+    >
       {paused ? t("continue") : t("pause")}
     </Button>
   );
@@ -122,7 +127,7 @@ const ClearGameButton: React.FC<{
   };
 
   return (
-    <Button disabled={disabled} className={headerActionButtonClassName} onClick={clearGameLocal}>
+    <Button disabled={disabled} size="none" className={headerActionButtonClassName} onClick={clearGameLocal}>
       {t("clear")}
     </Button>
   );
@@ -133,13 +138,13 @@ const NewGameButton: React.FC = () => {
   const navigate = useNavigate();
   const {t} = useTranslation();
 
-  const pauseAndChoose = async () => {
+  const pauseAndChoose = () => {
     pauseGame();
-    await navigate({to: "/select-game"});
+    navigate({to: "/select-game"});
   };
 
   return (
-    <Button variant="accent" className={headerActionButtonClassName} onClick={pauseAndChoose}>
+    <Button variant="accent" size="none" className={headerActionButtonClassName} onClick={pauseAndChoose}>
       {t("new_game")}
     </Button>
   );
@@ -202,7 +207,7 @@ const ShareButton: React.FC<{
     >
       {copied ? (
         <>
-          <Check className="h-4 w-4 text-accent" weight="bold" aria-hidden="true" />
+          <Check className="h-4 w-4 text-accent" aria-hidden="true" />
           <span className="text-xs font-semibold text-accent">{t("copied")}</span>
         </>
       ) : (
@@ -219,13 +224,13 @@ const CenteredContinueButton: React.FC<{visible: boolean; onClick: () => void}> 
     className={`${visible ? "flex" : "hidden"} absolute z-30 h-full w-full items-center justify-center hover:cursor-pointer print:hidden`}
   >
     <div className="relative flex h-20 w-20 items-center justify-center rounded-full bg-accent shadow-lg transition-transform duration-200 ease-out hover:scale-110">
-      <div className="absolute h-0 w-0 translate-x-[5px] border-b-[20px] border-l-[30px] border-t-[20px] border-b-transparent border-l-accent-text border-t-transparent" />
+      <div className="absolute h-0 w-0 translate-x-[5px] border-t-[20px] border-b-[20px] border-l-[30px] border-t-transparent border-b-transparent border-l-accent-text" />
     </div>
   </div>
 );
 
 const DifficultyShow = ({children, ...props}: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className="whitespace-nowrap font-semibold capitalize text-ink print:text-lg print:text-black" {...props}>
+  <div className="font-semibold whitespace-nowrap text-ink capitalize print:text-lg print:text-black" {...props}>
     {children}
   </div>
 );
@@ -332,7 +337,7 @@ const GameInner = ({onAdvance}: {onAdvance: () => void}) => {
             {userPreferencesState.showTimer && (
               <div className="hidden text-ink-muted/60 sm:block print:hidden">{"|"}</div>
             )}
-            <div className="whitespace-nowrap text-sm tabular-nums text-ink-muted sm:text-base sm:text-ink print:hidden">
+            <div className="text-sm whitespace-nowrap text-ink-muted tabular-nums sm:text-base sm:text-ink print:hidden">
               <GameTimer hidden={!userPreferencesState.showTimer} />
             </div>
           </div>
@@ -551,7 +556,7 @@ const Game = () => {
 
     const restoreCurrentUrl = () => {
       if (currentPath === "/") {
-        void navigate({
+        navigate({
           replace: true,
           to: "/",
           search: createGameSearchParams(currentGrid, gameState.sudokuIndex, gameState.sudokuCollectionName),

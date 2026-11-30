@@ -1,4 +1,5 @@
 import {defineConfig} from "vite-plus";
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import {VitePWA} from "vite-plugin-pwa";
 import {sudokuChunksPlugin} from "./scripts/sudokuChunksPlugin";
@@ -7,6 +8,7 @@ import {sudokuChunksPlugin} from "./scripts/sudokuChunksPlugin";
 export default defineConfig({
   plugins: [
     sudokuChunksPlugin(),
+    tailwindcss(),
     react(),
     VitePWA({
       registerType: "autoUpdate",
@@ -71,8 +73,8 @@ export default defineConfig({
     tabWidth: 2,
     trailingComma: "all",
     sortTailwindcss: {
-      config: "./tailwind.config.js",
-      functions: ["clsx", "twMerge"],
+      stylesheet: "./src/main.css",
+      functions: ["clsx"],
     },
     ignorePatterns: [
       "dist/**",
@@ -104,8 +106,6 @@ export default defineConfig({
       "tmp/**",
       "playwright-report/**",
       "test-results/**",
-      "postcss.config.js",
-      "tailwind.config.js",
     ],
     rules: {
       curly: ["warn", "all"],

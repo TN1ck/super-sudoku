@@ -1,7 +1,7 @@
 import * as React from "react";
-import {CaretDown, SlidersHorizontal} from "@phosphor-icons/react";
+import {CaretDown, SlidersHorizontal} from "src/components/Icons";
 import clsx from "clsx";
-import {useTranslation} from "react-i18next";
+import {useTranslation} from "src/i18n";
 import Checkbox from "src/components/Checkbox";
 import ThemeSelector from "src/components/ThemeSelector";
 import {useUserPreferences} from "src/context/UserPreferencesContext";

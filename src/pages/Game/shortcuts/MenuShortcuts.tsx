@@ -1,18 +1,27 @@
 import * as React from "react";
-import hotkeys from "hotkeys-js";
-import {ShortcutScope} from "./ShortcutScope";
+import {isEditableTarget} from "./useBoardShortcuts";
 
-const MenuShortcuts: React.FC<{continueGame: () => void}> = ({continueGame}) => {
+const MenuShortcuts: React.FC<{enabled: boolean; continueGame: () => void}> = ({enabled, continueGame}) => {
   React.useEffect(() => {
-    hotkeys("esc", ShortcutScope.Menu, () => {
-      continueGame();
-      return false;
-    });
+    if (!enabled) {
+      return;
+    }
 
-    return () => {
-      hotkeys.deleteScope(ShortcutScope.Menu);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (isEditableTarget(event.target)) {
+        return;
+      }
+      if (event.key === "Escape" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+        event.preventDefault();
+        continueGame();
+      }
     };
-  }, [continueGame]);
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [enabled, continueGame]);
 
   return null;
 };

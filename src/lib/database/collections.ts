@@ -1,4 +1,4 @@
-import {t} from "i18next";
+import {t, TranslationKey} from "src/i18n";
 
 export enum BaseCollection {
   Easy = "easy",
@@ -8,7 +8,7 @@ export enum BaseCollection {
   Evil = "evil",
 }
 
-const BASE_COLLECTION_TRANSLATION_KEYS: Record<BaseCollection, string> = {
+const BASE_COLLECTION_TRANSLATION_KEYS: Record<BaseCollection, TranslationKey> = {
   [BaseCollection.Easy]: "difficulty_easy",
   [BaseCollection.Medium]: "difficulty_medium",
   [BaseCollection.Hard]: "difficulty_hard",
@@ -16,7 +16,10 @@ const BASE_COLLECTION_TRANSLATION_KEYS: Record<BaseCollection, string> = {
   [BaseCollection.Evil]: "difficulty_evil",
 };
 
-export function translateCollectionName(collectionName: string, translate: (key: string) => string = t): string {
+export function translateCollectionName(
+  collectionName: string,
+  translate: (key: TranslationKey) => string = t,
+): string {
   if (Object.prototype.hasOwnProperty.call(BASE_COLLECTION_TRANSLATION_KEYS, collectionName)) {
     return translate(BASE_COLLECTION_TRANSLATION_KEYS[collectionName as BaseCollection]);
   }

@@ -1,5 +1,5 @@
 import * as React from "react";
-import {Moon, Sun} from "@phosphor-icons/react";
+import {Moon, Sun} from "src/components/Icons";
 import {useTheme} from "src/context/ThemeContext";
 
 export const DarkModeButton = () => {

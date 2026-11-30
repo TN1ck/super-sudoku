@@ -1,9 +1,18 @@
-import {Command} from "commander";
-import cheerio from "cheerio";
-import {writeFileSync} from "fs";
+import {writeFileSync} from "node:fs";
+import {parseArgs} from "node:util";
 import {stringifySudoku} from "../src/lib/engine/utility";
 
-const program = new Command();
+function extractInputValueById(html: string, id: string): string | undefined {
+  const inputPattern = new RegExp(`<input\\b[^>]*\\bid=["']?${id}["']?[^>]*>`, "i");
+  const tag = html.match(inputPattern)?.[0];
+  if (!tag) {
+    return undefined;
+  }
+  return tag
+    .match(/\bvalue=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i)
+    ?.slice(1)
+    .find((v) => v !== undefined);
+}
 
 async function fetchSudokuFromWebSudoku(level: number): Promise<{sudoku: number[][]; winRate: number}> {
   if (level < 1 || level > 4) {
@@ -15,15 +24,13 @@ async function fetchSudokuFromWebSudoku(level: number): Promise<{sudoku: number[
     throw new Error(`Failed to fetch Sudoku: ${response.statusText}`);
   }
   const body = await response.text();
-  const $ = cheerio.load(body);
   const sudoku: number[][] = [];
 
   for (let row = 0; row < 9; row++) {
     const sudokuRow: number[] = [];
     for (let col = 0; col < 9; col++) {
-      const input = $(`#f${row}${col}`);
-      const value = input.val() as string;
-      sudokuRow.push(value ? parseInt(value, 10) : 0);
+      const value = extractInputValueById(body, `f${row}${col}`);
+      sudokuRow.push(value ? Number.parseInt(value, 10) : 0);
     }
     sudoku.push(sudokuRow);
   }
@@ -93,7 +100,7 @@ export async function fetchSudokuFromSudokuDotCom(level: number): Promise<{sudok
       body.mission
         .slice(i * 9, (i + 1) * 9)
         .split("")
-        .map((cell) => parseInt(cell, 10)),
+        .map((cell) => Number.parseInt(cell, 10)),
     );
   }
 
@@ -106,52 +113,68 @@ export async function fetchSudokuFromSudokuDotCom(level: number): Promise<{sudok
   return {sudoku, winRate: body.win_rate};
 }
 
-program
-  .requiredOption("-n, --number <number>", "Number of times to fetch Sudoku")
-  .requiredOption("-l, --level <level>", "Difficulty level of the Sudoku (1-6) (depends on the provider)")
-  .requiredOption("-p, --provider <provider>", "The provider of the Sudokus")
-  .action(async (options) => {
-    const {number, level} = options;
-    const sudokus: Array<{sudoku: number[][]; winRate: number}> = [];
-
-    const provider = options.provider;
-
-    switch (provider) {
-      case "webSudoku":
-        console.log("Fetching Sudokus from WebSudoku");
-        break;
-      case "sudokuDotCom":
-        console.log("Fetching Sudokus from Sudoku.com");
-        break;
-      default:
-        throw new Error(`Unknown provider: ${provider}`);
-    }
-
-    const fetchFunction = provider === "webSudoku" ? fetchSudokuFromWebSudoku : fetchSudokuFromSudokuDotCom;
-
-    for (let i = 0; i < number; i++) {
-      try {
-        const sudoku = await fetchFunction(level);
-        sudokus.push(sudoku);
-        console.log(`Fetched Sudoku #${i + 1} for level ${level}`);
-      } catch (error) {
-        console.error(
-          `Failed to fetch Sudoku #${i + 1}: ${String(error)}, breaking the loop and saving the fetched Sudokus`,
-        );
-        break;
-      }
-      // Rate limiting, to avoid getting blocked
-      console.log(`Waiting...`);
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-    }
-
-    const sudokusSerialized = sudokus.map((sudoku) => {
-      return {sudoku: stringifySudoku(sudoku.sudoku), winRate: sudoku.winRate};
-    });
-
-    const jsonFileName = `sudokus-${level}-${number}-${new Date().getTime()}.json`;
-    writeFileSync(jsonFileName, JSON.stringify(sudokusSerialized, null, 2));
-    console.log(`Sudokus saved to ${jsonFileName}`);
+async function main() {
+  const {values} = parseArgs({
+    options: {
+      number: {type: "string", short: "n"},
+      level: {type: "string", short: "l"},
+      provider: {type: "string", short: "p"},
+      help: {type: "boolean", short: "h", default: false},
+    },
   });
 
-program.parse(process.argv);
+  if (values.help || !values.number || !values.level || !values.provider) {
+    console.log(`Usage: fetch_sudokus.ts -n <number> -l <level> -p <provider>
+
+Options:
+  -n, --number <number>      Number of times to fetch Sudoku (required)
+  -l, --level <level>        Difficulty level of the Sudoku (1-6, depends on provider) (required)
+  -p, --provider <provider>  Provider: webSudoku or sudokuDotCom (required)
+  -h, --help                 Show help`);
+    process.exit(values.help ? 0 : 1);
+  }
+
+  const number = Number.parseInt(values.number, 10);
+  const level = Number.parseInt(values.level, 10);
+  const provider = values.provider;
+  const sudokus: Array<{sudoku: number[][]; winRate: number}> = [];
+
+  switch (provider) {
+    case "webSudoku":
+      console.log("Fetching Sudokus from WebSudoku");
+      break;
+    case "sudokuDotCom":
+      console.log("Fetching Sudokus from Sudoku.com");
+      break;
+    default:
+      throw new Error(`Unknown provider: ${provider}`);
+  }
+
+  const fetchFunction = provider === "webSudoku" ? fetchSudokuFromWebSudoku : fetchSudokuFromSudokuDotCom;
+
+  for (let i = 0; i < number; i++) {
+    try {
+      const sudoku = await fetchFunction(level);
+      sudokus.push(sudoku);
+      console.log(`Fetched Sudoku #${i + 1} for level ${level}`);
+    } catch (error) {
+      console.error(
+        `Failed to fetch Sudoku #${i + 1}: ${String(error)}, breaking the loop and saving the fetched Sudokus`,
+      );
+      break;
+    }
+    // Rate limiting, to avoid getting blocked
+    console.log(`Waiting...`);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+
+  const sudokusSerialized = sudokus.map((sudoku) => {
+    return {sudoku: stringifySudoku(sudoku.sudoku), winRate: sudoku.winRate};
+  });
+
+  const jsonFileName = `sudokus-${level}-${number}-${new Date().getTime()}.json`;
+  writeFileSync(jsonFileName, JSON.stringify(sudokusSerialized, null, 2));
+  console.log(`Sudokus saved to ${jsonFileName}`);
+}
+
+void main();
