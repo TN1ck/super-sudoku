@@ -113,16 +113,21 @@ test("uses the application name as the browser tab title", async ({page}) => {
 });
 
 test("rejects an invalid puzzle link once and restores the current puzzle URL", async ({page}) => {
-  const dialogs: Array<{type: string; message: string}> = [];
+  const nativeDialogs: string[] = [];
   page.on("dialog", async (dialog) => {
-    dialogs.push({type: dialog.type(), message: dialog.message()});
+    nativeDialogs.push(dialog.type());
     await dialog.dismiss();
   });
   await page.goto(gameUrl("invalid"));
   await expect(page).toHaveURL(new RegExp(FIRST_PUZZLE));
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("This link contains an invalid sudoku.");
+  await dialog.getByRole("button", {name: "OK"}).click();
+  await expect(dialog).toBeHidden();
   await continueIfPaused(page);
   await expect(cellValue(page, 0, 0)).toHaveText("5");
-  expect(dialogs).toEqual([{type: "alert", message: "This link contains an invalid sudoku."}]);
+  expect(nativeDialogs).toEqual([]);
 });
 
 test("fills in the collection and index on an incomplete link to the current grid", async ({page}) => {
@@ -138,17 +143,23 @@ test("declining a puzzle switch restores the URL and keeps the last move", async
   await selectCell(page, 5, 0);
   await page.keyboard.press("1");
   await page.clock.fastForward(7000);
-  const dialogs: string[] = [];
+  const nativeDialogs: string[] = [];
   page.on("dialog", async (dialog) => {
-    dialogs.push(dialog.type());
+    nativeDialogs.push(dialog.type());
     await dialog.dismiss();
   });
   await page.getByRole("button", {name: "New game"}).click();
   await page.getByTestId("sudoku-preview-2").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Easy #1");
+  await expect(dialog).toContainText("Easy #2");
+  await dialog.getByRole("button", {name: "Cancel"}).click();
+  await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(new RegExp(FIRST_PUZZLE));
   await continueIfPaused(page);
   await expect(cellValue(page, 5, 0)).toHaveText("1");
-  expect(dialogs).toEqual(["confirm"]);
+  expect(nativeDialogs).toEqual([]);
 });
 
 test("keeps the latest move when reloaded before the autosave interval", async ({page}) => {
@@ -488,8 +499,11 @@ test("restarts the last completed puzzle from the collection and keeps its solve
   );
   await page.reload();
   await expect(page.getByText("Solved 2 times")).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByTestId("sudoku-preview-1").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", {name: "Restart"}).click();
+  await expect(dialog).toBeHidden();
   await expect(page.getByRole("button", {name: "Pause"})).toBeEnabled();
   await expect(cellValue(page, 5, 0)).toBeEmpty();
   const replay = await page.evaluate(
@@ -606,11 +620,12 @@ test("creates and solves a difficult custom sudoku", async ({page}) => {
   await page.goto("/#/select-game");
   await expect(page.getByRole("heading", {name: "Select Game"})).toBeVisible();
 
-  page.once("dialog", async (dialog) => {
-    expect(dialog.type()).toBe("prompt");
-    await dialog.accept(customCollectionName);
-  });
   await page.getByRole("button", {name: "+ New Collection"}).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("textbox").fill(customCollectionName);
+  await dialog.getByRole("button", {name: "Create"}).click();
+  await expect(dialog).toBeHidden();
   await expect(page.getByRole("button", {name: customCollectionName})).toBeVisible();
 
   await page.getByRole("button", {name: "Add sudoku +"}).click();
@@ -910,10 +925,11 @@ test.describe("gameplay regressions", () => {
 
   test("rejects unsolvable and non-unique custom puzzles without locking the creator", async ({page}) => {
     await page.goto("/#/select-game");
-    page.once("dialog", async (dialog) => {
-      await dialog.accept("Validation test");
-    });
     await page.getByRole("button", {name: "+ New Collection"}).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("textbox").fill("Validation test");
+    await dialog.getByRole("button", {name: "Create"}).click();
+    await expect(dialog).toBeHidden();
     await page.getByRole("button", {name: "Add sudoku +"}).click();
 
     // Empty board has multiple solutions
@@ -940,23 +956,28 @@ test.describe("gameplay regressions", () => {
     await page.clock.fastForward(4000);
     await expect(page.getByText("00:04 min", {exact: true})).toBeVisible();
 
-    // Cancel clear: keeps move and resumes running
-    page.once("dialog", async (dialog) => {
-      expect(dialog.type()).toBe("confirm");
-      await dialog.dismiss();
-    });
+    // Cancel clear via Escape: keeps move and resumes running
     await page.getByRole("button", {name: "Clear"}).click();
-    await page.clock.fastForward(50);
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("button", {name: "Pause"})).toBeVisible();
+    await expect(cellValue(page, 5, 0)).toHaveText("1");
+
+    // Cancel clear via Cancel button: keeps move and resumes running
+    await page.getByRole("button", {name: "Clear"}).click();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", {name: "Cancel"}).click();
+    await expect(dialog).toBeHidden();
     await expect(page.getByRole("button", {name: "Pause"})).toBeVisible();
     await expect(cellValue(page, 5, 0)).toHaveText("1");
 
     // Confirm clear: resets board and timer, persists across reload
-    page.once("dialog", async (dialog) => {
-      expect(dialog.type()).toBe("confirm");
-      await dialog.accept();
-    });
     await page.getByRole("button", {name: "Clear"}).click();
-    await page.clock.fastForward(50);
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", {name: "Clear"}).click();
+    await expect(dialog).toBeHidden();
     await expect(cellValue(page, 5, 0)).toBeEmpty();
     await expect(page.getByText("00:00 min", {exact: true})).toBeVisible();
 
@@ -974,23 +995,25 @@ test.describe("gameplay regressions", () => {
     await openGame(page, FIRST_PUZZLE, 1, "custom-uuid-123", "Weekend Pack");
     await page.clock.fastForward(7000);
 
-    const messages: string[] = [];
-    page.on("dialog", async (dialog) => {
-      messages.push(dialog.message());
-      await dialog.accept();
-    });
-
     await page.getByRole("button", {name: "New game"}).click();
     await page.getByRole("button", {name: "Easy"}).click();
     await page.getByTestId("sudoku-preview-2").click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("Weekend Pack #1");
+    await expect(dialog).not.toContainText("custom-uuid-123");
+    await dialog.getByRole("button", {name: "Switch game"}).click();
+    await expect(dialog).toBeHidden();
     await expect(page.getByTestId("current-game-label")).toHaveText("Easy #2");
-    expect(messages[0]).toContain("Weekend Pack #1");
-    expect(messages[0]).not.toContain("custom-uuid-123");
 
     // Delete the custom collection and verify clean fallback
     await page.getByRole("button", {name: "New game"}).click();
     await page.getByRole("button", {name: "Weekend Pack"}).click();
     await page.getByRole("button", {name: "Delete collection"}).click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("Weekend Pack");
+    await dialog.getByRole("button", {name: "Delete"}).click();
+    await expect(dialog).toBeHidden();
     await expect(page.getByRole("button", {name: "Weekend Pack"})).toHaveCount(0);
     await expect(page.getByTestId("sudoku-preview-1")).toBeVisible();
   });
@@ -1038,10 +1061,11 @@ test.describe("gameplay regressions", () => {
     page,
   }) => {
     await page.goto("/#/select-game");
-    page.once("dialog", async (dialog) => {
-      await dialog.accept("Keyboard Creator");
-    });
     await page.getByRole("button", {name: "+ New Collection"}).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("textbox").fill("Keyboard Creator");
+    await dialog.getByRole("textbox").press("Enter");
+    await expect(dialog).toBeHidden();
     await page.getByRole("button", {name: "Add sudoku +"}).click();
 
     await page.keyboard.press("ArrowRight");

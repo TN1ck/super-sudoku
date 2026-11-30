@@ -74,5 +74,17 @@
   "theme": "Theme",
   "theme_default": "Default",
   "theme_paper": "Paper",
-  "theme_high_contrast": "High Contrast"
+  "theme_high_contrast": "High Contrast",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "ok": "OK",
+  "create": "Create",
+  "delete": "Delete",
+  "restart": "Restart",
+  "clear_game_title": "Restart game?",
+  "switch_game_title": "Start a different sudoku?",
+  "switch_game_confirm": "Switch game",
+  "restart_sudoku_title": "Restart completed sudoku?",
+  "new_collection_title": "New collection",
+  "invalid_sudoku_url_title": "Invalid sudoku link"
 }

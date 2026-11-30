@@ -74,5 +74,17 @@
   "theme": "Design",
   "theme_default": "Standard",
   "theme_paper": "Papier",
-  "theme_high_contrast": "Hoher Kontrast"
+  "theme_high_contrast": "Hoher Kontrast",
+  "cancel": "Abbrechen",
+  "confirm": "Bestätigen",
+  "ok": "OK",
+  "create": "Erstellen",
+  "delete": "Löschen",
+  "restart": "Neu starten",
+  "clear_game_title": "Spiel neu starten?",
+  "switch_game_title": "Anderes Sudoku starten?",
+  "switch_game_confirm": "Spiel wechseln",
+  "restart_sudoku_title": "Gelöstes Sudoku neu starten?",
+  "new_collection_title": "Neue Sammlung",
+  "invalid_sudoku_url_title": "Ungültiger Sudoku-Link"
 }

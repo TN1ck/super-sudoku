@@ -16,7 +16,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   note: "border-note bg-note text-accent-text hover:brightness-95",
   "note-subtle": "border-note/40 bg-note-subtle text-note-subtle-text hover:bg-note-subtle",
   muted: "border-transparent bg-button-muted text-button-muted-text hover:bg-button-muted",
-  danger: "border-danger bg-danger text-accent-text hover:bg-danger",
+  danger: "border-danger bg-danger text-accent-text hover:brightness-95",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -25,36 +25,34 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
   none: "",
 };
 
-const Button = ({
-  children,
-  className,
-  disabled,
-  active,
-  variant = "default",
-  size = "default",
-  onClick,
-  type = "button",
-  ...props
-}: ButtonProps) => {
-  return (
-    <button
-      onClick={onClick}
-      type={type}
-      className={clsx(
-        "rounded-sm border shadow-sm transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50",
-        SIZE_CLASSES[size],
-        VARIANT_CLASSES[variant],
-        className,
-        {
-          "scale-110 brightness-95": active,
-        },
-      )}
-      disabled={disabled}
-      {...props}
-    >
-      {children}
-    </button>
-  );
-};
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  (
+    {children, className, disabled, active, variant = "default", size = "default", onClick, type = "button", ...props},
+    ref,
+  ) => {
+    return (
+      <button
+        ref={ref}
+        onClick={onClick}
+        type={type}
+        className={clsx(
+          "rounded-sm border shadow-sm transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50",
+          SIZE_CLASSES[size],
+          VARIANT_CLASSES[variant],
+          className,
+          {
+            "scale-110 brightness-95": active,
+          },
+        )}
+        disabled={disabled}
+        {...props}
+      >
+        {children}
+      </button>
+    );
+  },
+);
+
+Button.displayName = "Button";
 
 export default Button;
