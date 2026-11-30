@@ -1,19 +1,15 @@
 import React from "react";
-import {Translate} from "@phosphor-icons/react";
-import {useTranslation} from "react-i18next";
-import {LANGUAGE_TRANSLATIONS, LANGUAGES} from "src/i18n";
+import {Translate} from "src/components/Icons";
+import {LANGUAGE_TRANSLATIONS, LANGUAGES, useTranslation} from "src/i18n";
 import {safeSetStorageItem} from "src/utils/storage";
 
 const LanguageSelector: React.FC = () => {
-  const {i18n} = useTranslation();
-  const currentLanguage = (i18n.resolvedLanguage ?? i18n.language ?? "en").split("-")[0];
+  const {language: currentLanguage, changeLanguage} = useTranslation();
 
   const handleChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const lang = event.target.value;
-    if (typeof i18n.changeLanguage === "function") {
-      void i18n.changeLanguage(lang);
-      safeSetStorageItem("language", lang);
-    }
+    changeLanguage(lang);
+    safeSetStorageItem("language", lang);
     event.currentTarget.blur();
   };
 

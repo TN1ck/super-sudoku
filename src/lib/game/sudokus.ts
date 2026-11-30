@@ -1,4 +1,5 @@
 import {useCallback, useState} from "react";
+import {TranslationKey} from "src/i18n";
 import {
   BASE_SUDOKU_CHUNK_LOADERS,
   BASE_SUDOKU_COLLECTIONS_MANIFEST,
@@ -375,7 +376,7 @@ export function getCollections(): CollectionIndex[] {
 export function resolveCollectionDisplayName(
   collectionId: string,
   getCollection: (id: string) => CollectionIndex,
-  translate?: (key: string) => string,
+  translate?: (key: TranslationKey) => string,
 ): string {
   try {
     return translateCollectionName(getCollection(collectionId).name, translate);

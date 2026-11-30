@@ -1,15 +1,16 @@
 import * as React from "react";
-import {ArrowCounterClockwise, Eraser, Lightbulb, NotePencil} from "@phosphor-icons/react";
+import {ArrowCounterClockwise, Eraser, Lightbulb, NotePencil} from "src/components/Icons";
 import Button from "../Button";
 import clsx from "clsx";
 import {CellCoordinates} from "src/lib/engine/types";
-import {useTranslation} from "react-i18next";
+import {useTranslation} from "src/i18n";
 
 const ControlLabel: React.FC<{label: string}> = ({label}) => (
-  <span className="text-xs font-semibold leading-none md:text-sm">{label}</span>
+  <span className="text-xs leading-none font-semibold md:text-sm">{label}</span>
 );
 
-const controlButtonClassName = "flex min-h-14 flex-col items-center justify-center gap-1 pt-3 md:min-h-16 md:pt-2";
+const controlButtonClassName =
+  "flex min-h-14 flex-col items-center justify-center gap-1 px-2 pb-1 pt-3 md:min-h-16 md:px-4 md:pb-2 md:pt-2";
 
 export const UndoButton: React.FC<{
   canUndo: boolean;
@@ -17,7 +18,7 @@ export const UndoButton: React.FC<{
 }> = ({canUndo, undo}) => {
   const {t} = useTranslation();
   return (
-    <Button disabled={!canUndo} onClick={undo} className={controlButtonClassName}>
+    <Button disabled={!canUndo} onClick={undo} size="none" className={controlButtonClassName}>
       <ArrowCounterClockwise className="h-5 w-5" aria-hidden="true" />
       <ControlLabel label={t("undo_btn")} />
     </Button>
@@ -31,7 +32,7 @@ export const CellActionButton: React.FC<{
 }> = ({label, cell, onClick}) => {
   const {t} = useTranslation();
   return (
-    <Button disabled={!cell} onClick={() => cell && onClick(cell)} className={controlButtonClassName}>
+    <Button disabled={!cell} onClick={() => cell && onClick(cell)} size="none" className={controlButtonClassName}>
       {label === "erase_btn" ? (
         <Eraser className="h-5 w-5" aria-hidden="true" />
       ) : (
@@ -52,12 +53,13 @@ const NotesButton: React.FC<{
     <Button
       aria-pressed={notesMode}
       variant={notesMode ? "note" : "default"}
+      size="none"
       onClick={() => (notesMode ? deactivateNotesMode() : activateNotesMode())}
       className={clsx("relative", controlButtonClassName)}
     >
       <span
         className={clsx(
-          "absolute right-1 top-1 rounded px-1 py-0.5 text-[9px] font-semibold leading-none tracking-wide md:right-1.5 md:top-1.5 md:px-1.5 md:text-[10px]",
+          "absolute top-1 right-1 rounded px-1 py-0.5 text-[9px] leading-none font-semibold tracking-wide md:top-1.5 md:right-1.5 md:px-1.5 md:text-[10px]",
           notesMode ? "bg-accent-text/20 text-accent-text" : "bg-surface-subtle text-ink-muted",
         )}
       >

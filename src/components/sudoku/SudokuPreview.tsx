@@ -60,9 +60,9 @@ const SudokuPreview = React.memo(({sudoku, id, darken, onClick}: SudokuPreviewPr
           </div>
         ))}
         {darken ? (
-          <div className="absolute left-0 top-0 z-10 h-full w-full bg-ink/10 transition-opacity duration-300 group-hover:opacity-0 print:hidden" />
+          <div className="absolute top-0 left-0 z-10 h-full w-full bg-ink/10 transition-opacity duration-300 group-hover:opacity-0 print:hidden" />
         ) : null}
-        <div className="pointer-events-none absolute left-0 top-0 z-20 flex h-full w-full items-center justify-center print:hidden">
+        <div className="pointer-events-none absolute top-0 left-0 z-20 flex h-full w-full items-center justify-center print:hidden">
           <div style={{fontSize: "33.33cqi"}} className="font-bold text-ink opacity-85">
             {id}
           </div>

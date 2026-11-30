@@ -1,6 +1,6 @@
 import * as React from "react";
 import {useEffect, useMemo, useState} from "react";
-import {CaretLeft, CaretRight} from "@phosphor-icons/react";
+import {CaretLeft, CaretRight} from "src/components/Icons";
 
 import {
   getBaseCollectionCount,
@@ -21,12 +21,12 @@ import {createGameSearchParams} from "src/utils/gameUrl";
 import {createNewGameState, useGame} from "src/context/GameContext";
 import Button from "src/components/Button";
 import {cellsToSimpleSudoku, simpleSudokuToCells} from "src/lib/engine/utility";
-import {useNavigate} from "@tanstack/react-router";
+import {useNavigate} from "src/context/RouterContext";
 import {localStoragePlayedSudokuRepository, StoredPlayedSudokuState} from "src/lib/database/playedSudokus";
 import {CollectionIndex, translateCollectionName} from "src/lib/database/collections";
 import NewSudoku from "./NewSudoku";
 import {useSudoku} from "src/context/SudokuContext";
-import {useTranslation} from "react-i18next";
+import {useTranslation} from "src/i18n";
 
 const TabItem = ({active, children, ...props}: React.ButtonHTMLAttributes<HTMLButtonElement> & {active: boolean}) => (
   <button
@@ -83,7 +83,8 @@ const PageSelector = ({
   <div className="flex items-center justify-center gap-2 py-4">
     <Button
       aria-label="Previous page"
-      className="inline-flex h-9 min-w-9 items-center justify-center px-2 md:h-10 md:min-w-10"
+      size="none"
+      className="inline-flex h-9 min-w-9 items-center justify-center px-2 py-1 md:h-10 md:min-w-10 md:py-2"
       onClick={() => setPage(page - 1)}
       disabled={page === 0}
     >
@@ -97,7 +98,8 @@ const PageSelector = ({
         ) : (
           <Button
             aria-current={pageNum === page + 1 ? "page" : undefined}
-            className="inline-flex h-9 min-w-9 items-center justify-center px-2 tabular-nums md:h-10 md:min-w-10"
+            size="none"
+            className="inline-flex h-9 min-w-9 items-center justify-center px-2 py-1 tabular-nums md:h-10 md:min-w-10 md:py-2"
             onClick={() => setPage(pageNum - 1)}
             variant={pageNum === page + 1 ? "accent" : "default"}
           >
@@ -109,7 +111,8 @@ const PageSelector = ({
 
     <Button
       aria-label="Next page"
-      className="inline-flex h-9 min-w-9 items-center justify-center px-2 md:h-10 md:min-w-10"
+      size="none"
+      className="inline-flex h-9 min-w-9 items-center justify-center px-2 py-1 md:h-10 md:min-w-10 md:py-2"
       onClick={() => setPage(page + 1)}
       disabled={page >= pageCount - 1}
     >
@@ -157,7 +160,7 @@ const SudokuToSelect = ({
       setSudoku(simpleSudokuToCells(item.sudoku, solution));
       setGameState(replay);
     }
-    void navigate({
+    navigate({
       to: "/",
       search: createGameSearchParams(item.raw, index, sudokuCollectionName),
     });
@@ -371,7 +374,7 @@ const GameSelect: React.FC = () => {
     <div className="mt-8 print:mt-0">
       <div className="print-select-header hidden print:mb-4 print:flex print:items-baseline print:justify-between print:border-b print:border-gray-300 print:pb-2">
         <div className="text-xl font-bold tracking-tight text-black">{t("super_sudoku")}</div>
-        <div className="text-base font-semibold capitalize text-black">
+        <div className="text-base font-semibold text-black capitalize">
           {pageSudokus.length > 0
             ? `${translateCollectionName(activeCollection.name)} #${pageStart + 1}–#${pageStart + pageSudokus.length}`
             : translateCollectionName(activeCollection.name)}

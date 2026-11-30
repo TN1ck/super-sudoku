@@ -1,8 +1,6 @@
 import * as React from "react";
-import hotkeys from "hotkeys-js";
 import {Cell, CellCoordinates} from "src/lib/engine/types";
 import SudokuGame from "src/lib/game/SudokuGame";
-import {ShortcutScope} from "./ShortcutScope";
 import {useBoardShortcuts} from "./useBoardShortcuts";
 
 export interface GridShortcutsProps {
@@ -24,14 +22,14 @@ export interface GridShortcutsProps {
   copyNotes: (notes: number[]) => void;
 }
 
-const GridShortcuts: React.FC<GridShortcutsProps> = (props) => {
+const GridShortcuts: React.FC<GridShortcutsProps & {enabled: boolean}> = ({enabled, ...props}) => {
   const stateRef = React.useRef(props);
   React.useLayoutEffect(() => {
     stateRef.current = props;
   });
 
   useBoardShortcuts({
-    scope: ShortcutScope.Game,
+    enabled,
     sudoku: props.sudoku,
     activeCell: props.activeCell,
     selectCell: props.selectCell,
@@ -54,43 +52,59 @@ const GridShortcuts: React.FC<GridShortcutsProps> = (props) => {
         stateRef.current.clearCell(cell);
       }
     },
-    registerExtra: (scope) => {
-      hotkeys("escape", scope, () => {
-        stateRef.current.pauseGame();
-        return false;
-      });
+    onExtraKeyDown: (event) => {
+      const hasPrimaryModifier = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
 
-      hotkeys("n", scope, () => {
+      if (hasPrimaryModifier && !event.altKey && !event.shiftKey) {
+        if (key === "c") {
+          const {activeCell, copyNotes, sudoku, showHints} = stateRef.current;
+          if (activeCell) {
+            copyNotes(activeCell.number === 0 ? SudokuGame.visibleNotes(activeCell, sudoku, showHints) : []);
+          }
+          event.preventDefault();
+          return true;
+        }
+        if (key === "v") {
+          const {activeCell, clipboardNotes, setNotes} = stateRef.current;
+          if (activeCell && !activeCell.initial && clipboardNotes && clipboardNotes.length > 0) {
+            setNotes(activeCell, clipboardNotes);
+          }
+          event.preventDefault();
+          return true;
+        }
+        return false;
+      }
+
+      if (hasPrimaryModifier || event.altKey) {
+        return false;
+      }
+
+      if (event.key === "Escape" && !event.shiftKey) {
+        event.preventDefault();
+        stateRef.current.pauseGame();
+        return true;
+      }
+
+      if (key === "n") {
         if (stateRef.current.notesMode) {
           stateRef.current.deactivateNotesMode();
         } else {
           stateRef.current.activateNotesMode();
         }
-        return false;
-      });
+        event.preventDefault();
+        return true;
+      }
 
-      hotkeys("h", scope, () => {
+      if (key === "h") {
         const {activeCell, getHint} = stateRef.current;
         if (activeCell && !activeCell.initial) {
           getHint(activeCell);
         }
-      });
+        return true;
+      }
 
-      hotkeys("ctrl+c,cmd+c", scope, () => {
-        const {activeCell, copyNotes, sudoku, showHints} = stateRef.current;
-        if (activeCell) {
-          copyNotes(activeCell.number === 0 ? SudokuGame.visibleNotes(activeCell, sudoku, showHints) : []);
-        }
-        return false;
-      });
-
-      hotkeys("ctrl+v,cmd+v", scope, () => {
-        const {activeCell, clipboardNotes, setNotes} = stateRef.current;
-        if (activeCell && !activeCell.initial && clipboardNotes && clipboardNotes.length > 0) {
-          setNotes(activeCell, clipboardNotes);
-        }
-        return false;
-      });
+      return false;
     },
   });
 

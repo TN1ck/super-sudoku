@@ -1,65 +1,31 @@
 import * as React from "react";
 
-import {
-  createHashHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Navigate,
-  Outlet,
-  RouterProvider,
-  useLocation,
-} from "@tanstack/react-router";
+import {RouterProvider, useLocation, useNavigate} from "./context/RouterContext";
 
 import {ThemeProvider} from "./context/ThemeContext";
 import Game, {AppProvider} from "./pages/Game";
 import SelectGame from "./pages/SelectGame";
 
-const rootRoute = createRootRoute({
-  component: () => (
-    <AppProvider>
-      <Outlet />
-    </AppProvider>
-  ),
-});
-
-const gameRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/",
-  component: Game,
-});
-
-const selectGameRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/select-game",
-  component: SelectGame,
-});
-
-rootRoute.addChildren([gameRoute, selectGameRoute]);
-
-const hashHistory = createHashHistory();
-
 function RedirectToGame() {
   const {search} = useLocation();
-  return <Navigate to="/" search={search} replace />;
+  const navigate = useNavigate();
+
+  React.useEffect(() => {
+    navigate({to: "/", search, replace: true});
+  }, [navigate, search]);
+
+  return null;
 }
 
-const router = createRouter({
-  routeTree: rootRoute,
-  defaultNotFoundComponent: RedirectToGame,
-  history: hashHistory,
-  parseSearch: (searchStr) => Object.fromEntries(new URLSearchParams(searchStr)),
-  stringifySearch: (search) => {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(search)) {
-      if (value !== undefined && value !== null) {
-        params.set(key, String(value));
-      }
-    }
-    const serialized = params.toString();
-    return serialized ? `?${serialized}` : "";
-  },
-});
+function AppRoutes() {
+  const {pathname} = useLocation();
+
+  return (
+    <AppProvider>
+      {pathname === "/" ? <Game /> : pathname === "/select-game" ? <SelectGame /> : <RedirectToGame />}
+    </AppProvider>
+  );
+}
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -155,7 +121,9 @@ class ErrorBoundary extends React.Component<{children: React.ReactNode}, ErrorBo
 const App = () => (
   <ThemeProvider>
     <ErrorBoundary>
-      <RouterProvider router={router} />
+      <RouterProvider>
+        <AppRoutes />
+      </RouterProvider>
     </ErrorBoundary>
   </ThemeProvider>
 );

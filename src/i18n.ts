@@ -1,5 +1,4 @@
-import i18n from "i18next";
-import {initReactI18next} from "react-i18next";
+import {useCallback, useSyncExternalStore} from "react";
 import {safeGetStorageItem} from "./utils/storage";
 import en from "./locales/en.json";
 import fr from "./locales/fr.json";
@@ -19,6 +18,9 @@ export enum Language {
   ZH = "zh",
 }
 
+export type TranslationKey = keyof typeof en;
+export type TranslationParams = Record<string, string | number>;
+
 export const LANGUAGE_TRANSLATIONS: Record<Language, string> = {
   [Language.EN]: "English",
   [Language.FR]: "Français",
@@ -31,8 +33,22 @@ export const LANGUAGE_TRANSLATIONS: Record<Language, string> = {
 
 export const LANGUAGES = [Language.EN, Language.FR, Language.ES, Language.DE, Language.IT, Language.PT, Language.ZH];
 
+const RESOURCES: Record<Language, Record<TranslationKey, string>> = {
+  [Language.EN]: en,
+  [Language.FR]: fr,
+  [Language.ES]: es,
+  [Language.DE]: de,
+  [Language.IT]: it,
+  [Language.PT]: pt,
+  [Language.ZH]: zh,
+};
+
 // Detect saved or browser language and return a supported language
 const getBrowserLanguage = (): Language => {
+  if (typeof window === "undefined") {
+    return Language.EN;
+  }
+
   const savedLang = safeGetStorageItem("language");
   if (savedLang && LANGUAGES.includes(savedLang as Language)) {
     return savedLang as Language;
@@ -42,19 +58,52 @@ const getBrowserLanguage = (): Language => {
   return LANGUAGES.find((lang) => lang === browserLang) ?? Language.EN;
 };
 
-void i18n.use(initReactI18next).init({
-  resources: {
-    [Language.EN]: {translation: en},
-    [Language.FR]: {translation: fr},
-    [Language.ES]: {translation: es},
-    [Language.DE]: {translation: de},
-    [Language.IT]: {translation: it},
-    [Language.PT]: {translation: pt},
-    [Language.ZH]: {translation: zh},
-  },
-  lng: getBrowserLanguage(),
-  fallbackLng: Language.EN,
-  interpolation: {escapeValue: false},
-});
+let currentLanguage: Language = getBrowserLanguage();
+const listeners = new Set<() => void>();
 
-export default i18n;
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function getLanguage(): Language {
+  return currentLanguage;
+}
+
+export function changeLanguage(lang: string): void {
+  const normalized = lang.split("-")[0]?.toLowerCase();
+  const next = LANGUAGES.find((supported) => supported === normalized);
+  if (!next || next === currentLanguage) {
+    return;
+  }
+  currentLanguage = next;
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+function formatTranslation(language: Language, key: TranslationKey, params?: TranslationParams): string {
+  const template = RESOURCES[language][key] ?? RESOURCES[Language.EN][key] ?? key;
+  if (!params) {
+    return template;
+  }
+  return template.replace(/\{\{(\w+)\}\}/g, (match, name: string) =>
+    Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : match,
+  );
+}
+
+export function t(key: TranslationKey, params?: TranslationParams): string {
+  return formatTranslation(currentLanguage, key, params);
+}
+
+export function useTranslation() {
+  const language = useSyncExternalStore(subscribe, getLanguage, getLanguage);
+  const translate = useCallback(
+    (key: TranslationKey, params?: TranslationParams) => formatTranslation(language, key, params),
+    [language],
+  );
+
+  return {t: translate, language, changeLanguage};
+}

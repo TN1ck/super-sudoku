@@ -1,11 +1,20 @@
 import * as React from "react";
-import hotkeys from "hotkeys-js";
 import {Cell, CellCoordinates} from "src/lib/engine/types";
-import {findCell, SUDOKU_COORDINATES, SUDOKU_NUMBERS} from "src/lib/engine/utility";
+import {findCell, SUDOKU_COORDINATES} from "src/lib/engine/utility";
+
+export function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  if (target.isContentEditable) {
+    return true;
+  }
+  const tagName = target.tagName;
+  return tagName === "INPUT" || tagName === "TEXTAREA" || tagName === "SELECT";
+}
 
 interface UseBoardShortcutsOptions {
-  scope: string;
-  activateScope?: boolean;
+  enabled: boolean;
   sudoku: Cell[];
   activeCell: CellCoordinates | undefined;
   selectCell: (cell: CellCoordinates) => void;
@@ -13,7 +22,7 @@ interface UseBoardShortcutsOptions {
   onClear: (cell: Cell) => void;
   undo: () => void;
   redo: () => void;
-  registerExtra?: (scope: string) => void;
+  onExtraKeyDown?: (event: KeyboardEvent) => boolean;
 }
 
 const MIN_COORDINATE = SUDOKU_COORDINATES[0];
@@ -25,16 +34,20 @@ export function useBoardShortcuts(options: UseBoardShortcutsOptions) {
     optionsRef.current = options;
   });
 
-  const {scope, activateScope = false} = options;
+  const {enabled} = options;
 
   React.useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+
     const moveSelection = (dx: number, dy: number) => {
       const {activeCell, sudoku, selectCell} = optionsRef.current;
       if (activeCell === undefined) {
         if (sudoku.length > 0) {
           selectCell(sudoku[0]);
         }
-        return false;
+        return;
       }
 
       const nextX = Math.min(Math.max(activeCell.x + dx, MIN_COORDINATE), MAX_COORDINATE);
@@ -43,51 +56,83 @@ export function useBoardShortcuts(options: UseBoardShortcutsOptions) {
       if (nextCell) {
         selectCell(nextCell);
       }
-      return false;
     };
 
-    hotkeys("up", scope, () => moveSelection(0, -1));
-    hotkeys("down", scope, () => moveSelection(0, 1));
-    hotkeys("right", scope, () => moveSelection(1, 0));
-    hotkeys("left", scope, () => moveSelection(-1, 0));
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (isEditableTarget(event.target)) {
+        return;
+      }
 
-    for (const n of SUDOKU_NUMBERS) {
-      hotkeys(`${n},num_${n}`, scope, () => {
+      const hasPrimaryModifier = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+
+      if (hasPrimaryModifier && !event.altKey) {
+        if (key === "z" && event.shiftKey) {
+          event.preventDefault();
+          optionsRef.current.redo();
+          return;
+        }
+        if (key === "z" && !event.shiftKey) {
+          event.preventDefault();
+          optionsRef.current.undo();
+          return;
+        }
+        if (key === "y" && !event.shiftKey) {
+          event.preventDefault();
+          optionsRef.current.redo();
+          return;
+        }
+      }
+
+      if (optionsRef.current.onExtraKeyDown?.(event)) {
+        return;
+      }
+
+      if (hasPrimaryModifier || event.altKey) {
+        return;
+      }
+
+      switch (event.key) {
+        case "ArrowUp":
+          event.preventDefault();
+          moveSelection(0, -1);
+          return;
+        case "ArrowDown":
+          event.preventDefault();
+          moveSelection(0, 1);
+          return;
+        case "ArrowRight":
+          event.preventDefault();
+          moveSelection(1, 0);
+          return;
+        case "ArrowLeft":
+          event.preventDefault();
+          moveSelection(-1, 0);
+          return;
+      }
+
+      if (event.key >= "1" && event.key <= "9") {
         const {activeCell, sudoku, onNumber} = optionsRef.current;
         const cell = findCell(sudoku, activeCell);
         if (cell) {
-          onNumber(cell, n);
+          onNumber(cell, Number(event.key));
         }
-      });
-    }
-
-    hotkeys("backspace,del,num_subtract", scope, () => {
-      const {activeCell, sudoku, onClear} = optionsRef.current;
-      const cell = findCell(sudoku, activeCell);
-      if (cell) {
-        onClear(cell);
+        return;
       }
-      return false;
-    });
 
-    hotkeys("ctrl+z,cmd+z", scope, () => {
-      optionsRef.current.undo();
-      return false;
-    });
-
-    hotkeys("ctrl+y,cmd+y,ctrl+shift+z,cmd+shift+z", scope, () => {
-      optionsRef.current.redo();
-      return false;
-    });
-
-    optionsRef.current.registerExtra?.(scope);
-
-    if (activateScope) {
-      hotkeys.setScope(scope);
-    }
-
-    return () => {
-      hotkeys.deleteScope(scope);
+      if (event.key === "Backspace" || event.key === "Delete" || event.code === "NumpadSubtract") {
+        const {activeCell, sudoku, onClear} = optionsRef.current;
+        const cell = findCell(sudoku, activeCell);
+        if (cell) {
+          onClear(cell);
+        }
+        event.preventDefault();
+      }
     };
-  }, [scope, activateScope]);
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [enabled]);
 }

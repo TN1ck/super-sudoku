@@ -2,7 +2,6 @@ import * as React from "react";
 import {findCell, SUDOKU_NUMBERS} from "src/lib/engine/utility";
 import {CellCoordinates, Cell} from "src/lib/engine/types";
 import Button from "src/components/Button";
-import clsx from "clsx";
 import SudokuGame from "src/lib/game/SudokuGame";
 
 export interface SudokuMenuNumbersProps {
@@ -59,23 +58,28 @@ const SudokuMenuNumbers: React.FC<SudokuMenuNumbersProps> = ({
         const isExcess = showOccurrences && occurrences > 9;
         const isComplete = occurrences === 9;
 
+        const variant = isManualNote
+          ? "note"
+          : isExcess
+            ? "danger"
+            : isAutoNote
+              ? "note-subtle"
+              : isComplete
+                ? "muted"
+                : "default";
+
         return (
           <Button
             aria-label={`Set ${n}`}
-            variant={isManualNote ? "note" : "default"}
-            className={clsx("relative font-bold", {
-              "border-transparent bg-button-muted text-button-muted-text hover:bg-button-muted":
-                isComplete && !isManualNote && !isAutoNote,
-              "border-danger bg-danger text-accent-text hover:bg-danger": isExcess && !isManualNote,
-              "border-note/40 bg-note-subtle text-note-subtle-text hover:bg-note-subtle": isAutoNote && !isManualNote,
-            })}
+            variant={variant}
+            className="relative font-bold"
             data-testid={`sudoku-number-${n}`}
             onClick={setNumberOrNote}
             key={n}
           >
             {showOccurrences && (
               <div
-                className="absolute bottom-0 right-0 flex h-3 w-3 items-center justify-center rounded-xl bg-accent text-xxs text-accent-text opacity-85 sm:bottom-1 sm:right-1 sm:h-4 sm:w-4 sm:text-xs"
+                className="absolute right-0 bottom-0 flex h-3 w-3 items-center justify-center rounded-xl bg-accent text-xxs text-accent-text opacity-85 sm:right-1 sm:bottom-1 sm:h-4 sm:w-4 sm:text-xs"
                 data-testid={`sudoku-number-occurrences-${n}`}
               >
                 {occurrences}

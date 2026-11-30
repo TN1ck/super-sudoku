@@ -10,8 +10,6 @@ import {cellsToSimpleSudoku} from "src/lib/engine/utility";
 import {useSudokuUniqueWorker} from "src/utils/useSudokuUniqueWorker";
 import {useBoardShortcuts} from "./shortcuts/useBoardShortcuts";
 
-const SHORTCUT_SCOPE = "new-sudoku";
-
 const noop = () => {};
 
 const NewSudokuInner = ({saveSudoku}: {saveSudoku: (sudoku: SimpleSudoku) => Promise<void>}) => {
@@ -33,8 +31,7 @@ const NewSudokuInner = ({saveSudoku}: {saveSudoku: (sudoku: SimpleSudoku) => Pro
   const {checkUniqueness, isChecking} = useSudokuUniqueWorker();
 
   useBoardShortcuts({
-    scope: SHORTCUT_SCOPE,
-    activateScope: true,
+    enabled: true,
     sudoku: currentSudoku,
     activeCell,
     selectCell: setActiveCell,
