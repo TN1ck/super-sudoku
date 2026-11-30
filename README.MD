@@ -1,14 +1,16 @@
 # Super Sudoku 🧩
 
-[![Live Demo](https://img.shields.io/badge/play-sudoku.tn1ck.com-0d9488?style=flat-square)](https://sudoku.tn1ck.com)
+[![Live Demo](https://img.shields.io/badge/play-supersudoku.org-0d9488?style=flat-square)](https://supersudoku.org)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D22.18-16a34a?style=flat-square)](https://nodejs.org/)
-[![Offline PWA](https://img.shields.io/badge/PWA-offline%20ready-6366f1?style=flat-square)](https://sudoku.tn1ck.com)
+[![Offline PWA](https://img.shields.io/badge/PWA-offline%20ready-6366f1?style=flat-square)](https://supersudoku.org)
 [![Languages](https://img.shields.io/badge/languages-7-0ea5e9?style=flat-square)](#-languages)
 
 **A free, open-source online Sudoku game built to match or exceed commercial Sudoku apps — with no ads, no tracking, no paywalls, and full offline play.**
 
-🌐 **Play free in your browser:** [https://sudoku.tn1ck.com](https://sudoku.tn1ck.com)
+🌐 **Play free in your browser:** [https://supersudoku.org](https://supersudoku.org)
+
+Super Sudoku originally ran at [sudoku.tn1ck.com](https://sudoku.tn1ck.com). Keep playing there to access any games and settings you saved at that address.
 
 ![Super Sudoku](./docs/screenshot-desktop-light.png)
 
@@ -288,7 +290,7 @@ npm run generate-evil-sudokus
 Yes. Super Sudoku is MIT-licensed open-source software with zero ads, zero analytics/tracking, and no login or paywalls. Your games, notes, and best times are saved locally in your browser.
 
 **Does Super Sudoku work offline?**
-Yes. Super Sudoku is an installable Progressive Web App (PWA). Once loaded at [sudoku.tn1ck.com](https://sudoku.tn1ck.com), you can add it to your phone's home screen or desktop and play all 30,000+ puzzles offline.
+Yes. Super Sudoku is an installable Progressive Web App (PWA). Once loaded at [supersudoku.org](https://supersudoku.org), you can add it to your phone's home screen or desktop and play all 30,000+ puzzles offline.
 
 **How are puzzles generated and difficulty-rated?**
 Puzzles are generated and rated using an AC-3 constraint-satisfaction and backtracking solver inspired by *"Rating and Generating Sudoku Puzzles Based On Constraint Satisfaction Problems,"* guaranteeing every puzzle has a single unique solution. See the full breakdown in [How to Generate Sudokus](https://tn1ck.com/blog/how-to-generate-sudokus).

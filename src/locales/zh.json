@@ -26,6 +26,7 @@
   "show_timer": "显示计时器",
   "about": "关于",
   "about_text": "这款数独应用将始终免费、无广告、无追踪。源码可在以下地址获取：",
+  "about_legacy_domain": "Super Sudoku 最初在 {{legacyDomain}} 上运行。要访问保存在该网址的游戏进度和设置，请继续在那里游玩。",
   "created_by": "由 Tom Nick 创建。",
   "report_issue": "如果你发现 Bug 或遇到问题，请在以下地址反馈：",
   "congrats": "🎉 恭喜，你完成了！🎉",

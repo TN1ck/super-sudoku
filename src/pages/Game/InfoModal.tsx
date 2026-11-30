@@ -80,6 +80,7 @@ const KeyCombo: React.FC<{keys: string}> = ({keys}) => {
 
 export const InfoModal: React.FC<InfoModalProps> = ({panel, onClose}) => {
   const {t} = useTranslation();
+  const [beforeLegacyDomain, afterLegacyDomain] = t("about_legacy_domain").split("{{legacyDomain}}");
 
   React.useEffect(() => {
     if (!panel) {
@@ -152,36 +153,50 @@ export const InfoModal: React.FC<InfoModalProps> = ({panel, onClose}) => {
             })}
           </ul>
         ) : (
-          <p className="text-sm leading-relaxed text-ink">
-            {t("about_text")}{" "}
-            <a
-              target="_blank"
-              className="text-accent underline hover:text-accent-hover"
-              href="https://github.com/TN1ck/super-sudoku"
-              rel="noreferrer"
-            >
-              Github
-            </a>
-            .{" "}
-            <a
-              href="https://tn1ck.com"
-              target="_blank"
-              className="text-accent hover:text-accent-hover hover:underline"
-              rel="noreferrer"
-            >
-              {t("created_by")}
-            </a>{" "}
-            {t("report_issue")}{" "}
-            <a
-              target="_blank"
-              className="text-accent underline hover:text-accent-hover"
-              href="https://github.com/TN1ck/super-sudoku/issues"
-              rel="noreferrer"
-            >
-              Github
-            </a>
-            .
-          </p>
+          <div className="space-y-3 text-sm leading-relaxed text-ink">
+            <p>
+              {t("about_text")}{" "}
+              <a
+                target="_blank"
+                className="text-accent underline hover:text-accent-hover"
+                href="https://github.com/TN1ck/super-sudoku"
+                rel="noreferrer"
+              >
+                Github
+              </a>
+              .{" "}
+              <a
+                href="https://tn1ck.com"
+                target="_blank"
+                className="text-accent hover:text-accent-hover hover:underline"
+                rel="noreferrer"
+              >
+                {t("created_by")}
+              </a>{" "}
+              {t("report_issue")}{" "}
+              <a
+                target="_blank"
+                className="text-accent underline hover:text-accent-hover"
+                href="https://github.com/TN1ck/super-sudoku/issues"
+                rel="noreferrer"
+              >
+                Github
+              </a>
+              .
+            </p>
+            <p>
+              {beforeLegacyDomain}
+              <a
+                href="https://sudoku.tn1ck.com"
+                target="_blank"
+                className="text-accent underline hover:text-accent-hover"
+                rel="noreferrer"
+              >
+                sudoku.tn1ck.com
+              </a>
+              {afterLegacyDomain}
+            </p>
+          </div>
         )}
       </div>
     </div>

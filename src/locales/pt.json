@@ -26,6 +26,7 @@
   "show_timer": "Mostrar cronômetro",
   "about": "Sobre",
   "about_text": "Este aplicativo de sudoku é e será gratuito, sem anúncios e sem rastreamento. Seu código-fonte está disponível em",
+  "about_legacy_domain": "O Super Sudoku estava disponível originalmente em {{legacyDomain}}. Continue jogando lá para acessar as partidas e configurações que você salvou nesse endereço.",
   "created_by": "Criado por Tom Nick.",
   "report_issue": "Se você encontrar um bug ou tiver algum problema, por favor reporte em",
   "congrats": "🎉 Parabéns, você venceu! 🎉",
