@@ -1276,3 +1276,74 @@ test.describe("gameplay regressions", () => {
     await expect(page.getByRole("button", {name: "Next page"})).toBeHidden();
   });
 });
+
+test("keeps the Super Sudoku title and board stationary when pausing and resuming", async ({page}) => {
+  for (const viewport of [
+    {width: 1280, height: 800},
+    {width: 768, height: 1024},
+  ]) {
+    await page.setViewportSize(viewport);
+    await openGame(page);
+    await page.evaluate(() => document.fonts.ready);
+
+    const title = page.getByText("Super Sudoku", {exact: true});
+    const board = page.getByTestId("sudoku-board");
+    const pauseButton = page.getByRole("button", {name: "Pause", exact: true});
+
+    const beforeTitle = await title.boundingBox();
+    const beforeBoard = await board.boundingBox();
+    const beforePause = await pauseButton.boundingBox();
+
+    await pauseButton.click();
+    const continueButton = page.getByRole("button", {name: "Continue", exact: true});
+    await expect(continueButton).toBeVisible();
+
+    const pausedTitle = await title.boundingBox();
+    const pausedBoard = await board.boundingBox();
+    const pausedContinue = await continueButton.boundingBox();
+
+    expect(pausedTitle).toEqual(beforeTitle);
+    expect(pausedBoard).toEqual(beforeBoard);
+    expect(pausedContinue).toEqual(beforePause);
+
+    await continueButton.click();
+    await expect(pauseButton).toBeVisible();
+    expect(await title.boundingBox()).toEqual(beforeTitle);
+    expect(await board.boundingBox()).toEqual(beforeBoard);
+  }
+});
+
+test("aligns the Go back button on Select Game with the header action buttons", async ({page}) => {
+  for (const viewport of [
+    {width: 1280, height: 800},
+    {width: 375, height: 812},
+  ]) {
+    await page.setViewportSize(viewport);
+    await openGame(page);
+    await page.evaluate(() => document.fonts.ready);
+
+    const newGame = page.getByRole("button", {name: "New game", exact: true});
+    const newGameBox = await newGame.boundingBox();
+    const newGameStyle = await newGame.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {fontSize: style.fontSize, paddingLeft: style.paddingLeft, paddingRight: style.paddingRight};
+    });
+
+    await newGame.click();
+    const goBack = page.getByRole("button", {name: /Go back/});
+    await expect(goBack).toBeVisible();
+    const darkMode = page.getByRole("button", {name: "Toggle dark mode"});
+
+    const goBackBox = await goBack.boundingBox();
+    const darkModeBox = await darkMode.boundingBox();
+    const goBackStyle = await goBack.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {fontSize: style.fontSize, paddingLeft: style.paddingLeft, paddingRight: style.paddingRight};
+    });
+
+    expect(goBackBox?.height).toBe(newGameBox?.height);
+    expect(goBackBox?.height).toBe(darkModeBox?.height);
+    expect(goBackBox?.y).toBe(darkModeBox?.y);
+    expect(goBackStyle).toEqual(newGameStyle);
+  }
+});

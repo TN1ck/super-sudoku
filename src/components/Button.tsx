@@ -2,7 +2,7 @@ import clsx from "clsx";
 import React from "react";
 
 type ButtonVariant = "default" | "accent" | "note" | "note-subtle" | "muted" | "danger";
-type ButtonSize = "default" | "none";
+type ButtonSize = "default" | "header" | "none";
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   active?: boolean;
@@ -21,6 +21,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
   default: "px-2 py-1 md:px-4 md:py-2",
+  header: "inline-flex h-8 items-center justify-center whitespace-nowrap px-2.5 text-sm md:h-10 md:px-4 md:text-base",
   none: "",
 };
 

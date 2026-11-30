@@ -60,8 +60,6 @@ function resetBoardCells(cells: Cell[]): Cell[] {
   return simpleSudokuToCells(simpleSudoku, solved.sudoku ?? undefined);
 }
 
-const headerActionButtonClassName = "h-8 whitespace-nowrap px-2.5 py-1 text-sm md:h-10 md:px-4 md:py-2 md:text-base";
-
 function PauseButton({
   disabled,
   paused,
@@ -75,13 +73,21 @@ function PauseButton({
 }) {
   const {t} = useTranslation();
   return (
-    <Button
-      disabled={disabled}
-      size="none"
-      className={headerActionButtonClassName}
-      onClick={paused ? continueGame : pauseGame}
-    >
-      {paused ? t("continue") : t("pause")}
+    <Button disabled={disabled} size="header" onClick={paused ? continueGame : pauseGame}>
+      <span className="inline-grid place-items-center">
+        <span
+          className={paused ? "invisible col-start-1 row-start-1 select-none" : "col-start-1 row-start-1"}
+          aria-hidden={paused}
+        >
+          {t("pause")}
+        </span>
+        <span
+          className={paused ? "col-start-1 row-start-1" : "invisible col-start-1 row-start-1 select-none"}
+          aria-hidden={!paused}
+        >
+          {t("continue")}
+        </span>
+      </span>
     </Button>
   );
 }
@@ -127,7 +133,7 @@ const ClearGameButton: React.FC<{
   };
 
   return (
-    <Button disabled={disabled} size="none" className={headerActionButtonClassName} onClick={clearGameLocal}>
+    <Button disabled={disabled} size="header" onClick={clearGameLocal}>
       {t("clear")}
     </Button>
   );
@@ -144,7 +150,7 @@ const NewGameButton: React.FC = () => {
   };
 
   return (
-    <Button variant="accent" size="none" className={headerActionButtonClassName} onClick={pauseAndChoose}>
+    <Button variant="accent" size="header" onClick={pauseAndChoose}>
       {t("new_game")}
     </Button>
   );
@@ -341,7 +347,7 @@ const GameInner = ({onAdvance}: {onAdvance: () => void}) => {
               <GameTimer hidden={!userPreferencesState.showTimer} />
             </div>
           </div>
-          <div className="hidden items-center gap-2 text-lg font-bold text-ink md:flex md:text-2xl print:order-1 print:flex print:text-2xl print:tracking-tight print:text-black">
+          <div className="hidden items-center gap-2 text-lg font-bold whitespace-nowrap text-ink md:flex lg:text-2xl print:order-1 print:flex print:text-2xl print:tracking-tight print:text-black">
             {t("super_sudoku")}
           </div>
           <div className="flex shrink-0 print:hidden">
