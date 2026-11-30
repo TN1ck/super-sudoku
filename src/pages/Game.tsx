@@ -11,6 +11,7 @@ import {Container} from "src/components/Layout";
 import {Sudoku} from "src/components/sudoku/Sudoku";
 import SudokuMenuControls from "src/components/sudoku/SudokuMenuControls";
 import SudokuMenuNumbers from "src/components/sudoku/SudokuMenuNumbers";
+import {useDialog} from "src/context/DialogContext";
 import {GameProvider, GameState, GameStateMachine, useGame} from "src/context/GameContext";
 import {canUndo, createSudokuState, SudokuProvider, SudokuState, useSudoku} from "src/context/SudokuContext";
 import {UserPreferencesProvider, useUserPreferences} from "src/context/UserPreferencesContext";
@@ -99,6 +100,7 @@ const ClearGameButton: React.FC<{
   disabled: boolean;
 }> = ({clearGame, pauseGame, continueGame, disabled}) => {
   const {t} = useTranslation();
+  const {confirm} = useDialog();
   const mountedRef = React.useRef(true);
   const pendingRef = React.useRef(false);
 
@@ -116,12 +118,15 @@ const ClearGameButton: React.FC<{
     pendingRef.current = true;
     try {
       pauseGame();
-      // Wait briefly so the paused state renders before the blocking confirm dialog opens.
-      await new Promise((resolve) => setTimeout(resolve, 30));
+      const areYouSure = await confirm({
+        title: t("clear_game_title"),
+        message: t("confirm_clear"),
+        confirmLabel: t("clear"),
+        variant: "danger",
+      });
       if (!mountedRef.current) {
         return;
       }
-      const areYouSure = confirm(t("confirm_clear"));
       if (!areYouSure) {
         continueGame();
         return;
@@ -259,6 +264,7 @@ const GameInner = ({onAdvance}: {onAdvance: () => void}) => {
   const {state: userPreferencesState} = useUserPreferences();
   const sudoku = sudokuState.current;
   const {t} = useTranslation();
+  const {isOpen: isDialogOpen} = useDialog();
   const {getCollection} = useSudokuCollections();
   const [infoPanel, setInfoPanel] = React.useState<InfoPanelType | null>(null);
   const closeInfoPanel = React.useCallback(() => setInfoPanel(null), []);
@@ -314,7 +320,7 @@ const GameInner = ({onAdvance}: {onAdvance: () => void}) => {
     <Container>
       <div>
         <Shortcuts
-          disabled={infoPanel !== null}
+          disabled={infoPanel !== null || isDialogOpen}
           gameState={game.state}
           continueGame={continueGame}
           pauseGame={pauseGame}
@@ -493,12 +499,23 @@ export function AppProvider({children}: {children: React.ReactNode}) {
 
 const Game = () => {
   const advancing = React.useRef(false);
+  const pendingUrlKeyRef = React.useRef<string | null>(null);
   const location = useLocation();
-  const {state: gameState, setGameState, newGame} = useGame();
+  const {state: gameState, setGameState, newGame, pauseGame, continueGame} = useGame();
   const {state: sudokuState, setSudoku} = useSudoku();
+  const {confirm, alert: showAlert, closeDialog} = useDialog();
   const navigate = useNavigate();
   const {t} = useTranslation();
   const {getCollection} = useSudokuCollections();
+
+  useEffect(() => {
+    return () => {
+      if (pendingUrlKeyRef.current !== null) {
+        pendingUrlKeyRef.current = null;
+        closeDialog();
+      }
+    };
+  }, [closeDialog]);
 
   const currentPath = location.pathname;
   const {sudokuIndex, sudoku, sudokuCollectionName} = parseGameSearchParams(location.search as Record<string, unknown>);
@@ -553,79 +570,133 @@ const Game = () => {
   }, [currentPath, matchesUrl, gameState, sudokuState]);
 
   useEffect(() => {
+    const targetUrlKey =
+      sudoku !== undefined && sudokuIndex !== undefined && sudokuCollectionName !== undefined
+        ? `${sudokuCollectionName}:${sudokuIndex}:${sudoku}`
+        : null;
+
     if (matchesUrl) {
       advancing.current = false;
+      if (pendingUrlKeyRef.current !== null) {
+        pendingUrlKeyRef.current = null;
+        closeDialog();
+      }
       return;
     }
     const shouldReplayOnWin = advancing.current;
     advancing.current = false;
 
     const restoreCurrentUrl = () => {
+      const latest = latestGame.current;
       if (currentPath === "/") {
         navigate({
           replace: true,
           to: "/",
-          search: createGameSearchParams(currentGrid, gameState.sudokuIndex, gameState.sudokuCollectionName),
+          search: createGameSearchParams(currentGrid, latest.sudokuIndex, latest.sudokuCollectionName),
         });
       }
     };
 
-    if (sudokuIndex === undefined || sudoku === undefined || sudokuCollectionName === undefined) {
+    if (sudokuIndex === undefined || sudoku === undefined || sudokuCollectionName === undefined || !targetUrlKey) {
+      if (pendingUrlKeyRef.current !== null) {
+        pendingUrlKeyRef.current = null;
+        closeDialog();
+      }
       restoreCurrentUrl();
       return;
     }
 
     const entry = {sudokuCollectionName, sudokuIndex: sudokuIndex - 1};
     if (sudoku === currentGrid && !gameState.won) {
+      if (pendingUrlKeyRef.current !== null) {
+        pendingUrlKeyRef.current = null;
+        closeDialog();
+      }
       setGameState({...gameState, ...entry});
       return;
     }
 
+    const loadTargetPuzzle = () => {
+      // Finish any pending write for the outgoing puzzle before loading another.
+      throttledSave.flush();
+      try {
+        const grid = parseSudoku(sudoku);
+        const saved = localStoragePlayedSudokuRepository.getSudokuState(sudoku);
+        // Only the Next button asks to replay an already completed destination.
+        const startReplay = shouldReplayOnWin && saved?.game.won;
+        if (saved && !startReplay) {
+          setSudoku(saved.sudoku);
+          setGameState({
+            ...saved.game,
+            ...entry,
+            state: saved.game.won ? GameStateMachine.paused : GameStateMachine.running,
+          });
+          return;
+        }
+
+        const solution = solve(grid).sudoku;
+        if (solution) {
+          setSudoku(simpleSudokuToCells(grid, solution));
+          newGame(
+            entry.sudokuIndex,
+            sudokuCollectionName,
+            saved?.game.timesSolved ?? 0,
+            saved?.game.previousTimes ?? [],
+          );
+          return;
+        }
+      } catch (error) {
+        console.error(error);
+      }
+
+      restoreCurrentUrl();
+      void showAlert({
+        title: t("invalid_sudoku_url_title"),
+        message: t("invalid_sudoku_url"),
+      });
+    };
+
     // Only confirm if the user has played for more than 5 seconds and has not won.
     if (gameState.secondsPlayed > 5 && !gameState.won) {
-      const areYouSure = confirm(
-        t("confirm_new_game", {
+      if (pendingUrlKeyRef.current === targetUrlKey) {
+        return;
+      }
+      pendingUrlKeyRef.current = targetUrlKey;
+      const wasRunning = gameState.state === GameStateMachine.running;
+      if (wasRunning) {
+        pauseGame();
+      }
+      void confirm({
+        title: t("switch_game_title"),
+        message: t("confirm_new_game", {
           currentCollectionName: resolveCollectionDisplayName(gameState.sudokuCollectionName, getCollection, t),
           currentIndex: gameState.sudokuIndex + 1,
           newCollectionName: resolveCollectionDisplayName(sudokuCollectionName, getCollection, t),
           newIndex: sudokuIndex,
         }),
-      );
-      if (!areYouSure) {
-        restoreCurrentUrl();
-        return;
-      }
+        confirmLabel: t("switch_game_confirm"),
+      }).then((areYouSure) => {
+        if (pendingUrlKeyRef.current !== targetUrlKey) {
+          return;
+        }
+        pendingUrlKeyRef.current = null;
+        if (!areYouSure) {
+          restoreCurrentUrl();
+          if (wasRunning) {
+            continueGame();
+          }
+          return;
+        }
+        loadTargetPuzzle();
+      });
+      return;
     }
 
-    // Finish any pending write for the outgoing puzzle before loading another.
-    throttledSave.flush();
-    try {
-      const grid = parseSudoku(sudoku);
-      const saved = localStoragePlayedSudokuRepository.getSudokuState(sudoku);
-      // Only the Next button asks to replay an already completed destination.
-      const startReplay = shouldReplayOnWin && saved?.game.won;
-      if (saved && !startReplay) {
-        setSudoku(saved.sudoku);
-        setGameState({
-          ...saved.game,
-          ...entry,
-          state: saved.game.won ? GameStateMachine.paused : GameStateMachine.running,
-        });
-        return;
-      }
-
-      const solution = solve(grid).sudoku;
-      if (solution) {
-        setSudoku(simpleSudokuToCells(grid, solution));
-        newGame(entry.sudokuIndex, sudokuCollectionName, saved?.game.timesSolved ?? 0, saved?.game.previousTimes ?? []);
-        return;
-      }
-    } catch (error) {
-      console.error(error);
+    if (pendingUrlKeyRef.current !== null) {
+      pendingUrlKeyRef.current = null;
+      closeDialog();
     }
-
-    alert(t("invalid_sudoku_url"));
-    restoreCurrentUrl();
+    loadTargetPuzzle();
   }, [
     matchesUrl,
     sudokuIndex,
@@ -638,6 +709,11 @@ const Game = () => {
     setGameState,
     setSudoku,
     newGame,
+    pauseGame,
+    continueGame,
+    confirm,
+    showAlert,
+    closeDialog,
     getCollection,
     t,
   ]);

@@ -74,5 +74,17 @@
   "theme": "Tema",
   "theme_default": "Predefinito",
   "theme_paper": "Carta",
-  "theme_high_contrast": "Alto contrasto"
+  "theme_high_contrast": "Alto contrasto",
+  "cancel": "Annulla",
+  "confirm": "Conferma",
+  "ok": "OK",
+  "create": "Crea",
+  "delete": "Elimina",
+  "restart": "Ricomincia",
+  "clear_game_title": "Ricominciare la partita?",
+  "switch_game_title": "Iniziare un altro sudoku?",
+  "switch_game_confirm": "Cambia partita",
+  "restart_sudoku_title": "Ricominciare il sudoku completato?",
+  "new_collection_title": "Nuova collezione",
+  "invalid_sudoku_url_title": "Link sudoku non valido"
 }

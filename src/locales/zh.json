@@ -74,5 +74,17 @@
   "theme": "主题",
   "theme_default": "默认",
   "theme_paper": "纸张",
-  "theme_high_contrast": "高对比度"
+  "theme_high_contrast": "高对比度",
+  "cancel": "取消",
+  "confirm": "确认",
+  "ok": "确定",
+  "create": "创建",
+  "delete": "删除",
+  "restart": "重新开始",
+  "clear_game_title": "重新开始本局？",
+  "switch_game_title": "开始另一局数独？",
+  "switch_game_confirm": "切换游戏",
+  "restart_sudoku_title": "重新开始已完成的数独？",
+  "new_collection_title": "新建合集",
+  "invalid_sudoku_url_title": "无效的数独链接"
 }

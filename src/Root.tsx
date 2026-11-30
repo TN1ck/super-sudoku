@@ -2,6 +2,7 @@ import * as React from "react";
 
 import {RouterProvider, useLocation, useNavigate} from "./context/RouterContext";
 
+import {DialogProvider} from "./context/DialogContext";
 import {ThemeProvider} from "./context/ThemeContext";
 import Game, {AppProvider} from "./pages/Game";
 import SelectGame from "./pages/SelectGame";
@@ -122,7 +123,9 @@ const App = () => (
   <ThemeProvider>
     <ErrorBoundary>
       <RouterProvider>
-        <AppRoutes />
+        <DialogProvider>
+          <AppRoutes />
+        </DialogProvider>
       </RouterProvider>
     </ErrorBoundary>
   </ThemeProvider>

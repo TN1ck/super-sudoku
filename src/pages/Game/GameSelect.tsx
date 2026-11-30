@@ -18,6 +18,7 @@ import {SimpleSudoku} from "src/lib/engine/types";
 import SudokuPreview from "src/components/sudoku/SudokuPreview";
 import {formatDuration} from "src/utils/format";
 import {createGameSearchParams} from "src/utils/gameUrl";
+import {useDialog} from "src/context/DialogContext";
 import {createNewGameState, useGame} from "src/context/GameContext";
 import Button from "src/components/Button";
 import {cellsToSimpleSudoku, simpleSudokuToCells} from "src/lib/engine/utility";
@@ -134,6 +135,7 @@ const SudokuToSelect = ({
 }) => {
   const {setGameState} = useGame();
   const {setSudoku} = useSudoku();
+  const {confirm} = useDialog();
   const unfinished = Boolean(storedSudoku && !storedSudoku.game.won);
   const finished = Boolean(storedSudoku && storedSudoku.game.won);
   const navigate = useNavigate();
@@ -149,9 +151,13 @@ const SudokuToSelect = ({
     return solve(item.sudoku).sudoku ?? item.sudoku;
   }, [finished, storedSudoku, item.sudoku]);
 
-  const choose = () => {
+  const choose = async () => {
     if (finished && storedSudoku) {
-      const areYouSure = confirm(t("confirm_restart_completed"));
+      const areYouSure = await confirm({
+        title: t("restart_sudoku_title"),
+        message: t("confirm_restart_completed"),
+        confirmLabel: t("restart"),
+      });
       if (!areYouSure) {
         return;
       }
@@ -334,6 +340,7 @@ const GameSelect: React.FC = () => {
   const [page, setPage] = useState(0);
   const [showNewSudokuComponent, setShowNewSudokuComponent] = useState(false);
   const {t} = useTranslation();
+  const {confirm, alert: showAlert, prompt} = useDialog();
 
   const {
     sudokus: pageSudokus,
@@ -355,14 +362,20 @@ const GameSelect: React.FC = () => {
     setShowNewSudokuComponent(false);
   };
 
-  const removeCollectionLocal = () => {
+  const removeCollectionLocal = async () => {
     if (isBaseCollectionLocal) {
-      alert(t("cannot_delete_base_collection"));
+      await showAlert({
+        title: t("delete_collection"),
+        message: t("cannot_delete_base_collection"),
+      });
       return;
     }
-    const areYouSure = confirm(
-      t("confirm_delete_collection", {collection: translateCollectionName(activeCollection.name)}),
-    );
+    const areYouSure = await confirm({
+      title: t("delete_collection"),
+      message: t("confirm_delete_collection", {collection: translateCollectionName(activeCollection.name)}),
+      confirmLabel: t("delete"),
+      variant: "danger",
+    });
     if (!areYouSure) {
       return;
     }
@@ -393,8 +406,14 @@ const GameSelect: React.FC = () => {
           ))}
           <TabItem
             active={false}
-            onClick={() => {
-              const newCollectionName = prompt(t("enter_new_collection_name"))?.trim();
+            onClick={async () => {
+              const newCollectionName = (
+                await prompt({
+                  title: t("new_collection_title"),
+                  message: t("enter_new_collection_name"),
+                  confirmLabel: t("create"),
+                })
+              )?.trim();
               if (newCollectionName) {
                 const newCollection = addCollection(newCollectionName);
                 setActiveCollectionAndResetPage(newCollection.id);
