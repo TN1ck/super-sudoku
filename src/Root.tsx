@@ -86,7 +86,7 @@ class ErrorBoundary extends React.Component<{children: React.ReactNode}, ErrorBo
             </p>
             <div className="space-y-3">
               <a
-                href={`https://github.com/TN1ck/super-sudoku/issues/new?title=Bug%20report%20from%20sudoku.tn1ck.com&body=error%20details%3A%0A%0A${encodedError}`}
+                href={`https://github.com/TN1ck/super-sudoku/issues/new?title=Super%20Sudoku%20bug%20report&body=error%20details%3A%0A%0A${encodedError}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block w-full rounded-md border border-border bg-button px-4 py-2 text-button-text transition-colors hover:bg-button-hover"

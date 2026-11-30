@@ -1136,6 +1136,11 @@ test.describe("gameplay regressions", () => {
     await page.getByRole("button", {name: "About", exact: true}).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.getByRole("heading", {name: "About"})).toBeVisible();
+    await expect(page.getByRole("dialog")).toContainText("Keep playing there to access the games and settings");
+    await expect(page.getByRole("link", {name: "sudoku.tn1ck.com"})).toHaveAttribute(
+      "href",
+      "https://sudoku.tn1ck.com",
+    );
     await page.getByRole("button", {name: "Close"}).click();
     await expect(page.getByRole("dialog")).toBeHidden();
 
