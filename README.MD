@@ -252,17 +252,30 @@ vp run test:e2e
 
 ### Build & Run Locally
 
-```bash
-# Build the image
-docker build -t super-sudoku:latest .
+The image uses BuildKit and an unprivileged nginx on port **8080** instead of
+the previous port 80. It supports a read-only root filesystem. Build and run it
+with:
 
-# Run the container (map to your preferred port)
-docker run -p 8081:80 super-sudoku:latest
+```bash
+docker buildx build --platform linux/amd64 --load -t super-sudoku:local .
+docker run --rm -p 8081:8080 \
+  --read-only --cap-drop ALL --security-opt=no-new-privileges \
+  --tmpfs /tmp:rw,noexec,nosuid,size=16m \
+  super-sudoku:local
 ```
+
+The image build runs formatting, lint, type checks, unit tests and the production
+build. `scripts/test-image.sh` additionally checks the architecture, unprivileged
+user, read-only runtime and the generated PWA assets.
 
 ### Pre-built Images
 
 Pre-built images are available on [GitHub Container Registry](https://github.com/tn1ck/super-sudoku/pkgs/container/super-sudoku).
+
+The Dockerfile pins the Node.js build image and Alpine runtime by digest and
+upgrades Alpine packages before installing nginx. Since package repositories can
+change between rebuilds, deploy the reviewed immutable image digest rather than
+assuming that rebuilding the same source tag produces the same package set.
 
 ---
 

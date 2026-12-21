@@ -2,3 +2,10 @@
 *Dockerfile*
 *docker-compose*
 node_modules
+dist
+artifacts
+tmp
+playwright-report
+test-results
+.env
+.env.*
