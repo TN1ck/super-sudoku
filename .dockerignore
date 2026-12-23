@@ -5,7 +5,9 @@ node_modules
 dist
 artifacts
 tmp
+coverage
 playwright-report
 test-results
+**/.DS_Store
 .env
 .env.*
