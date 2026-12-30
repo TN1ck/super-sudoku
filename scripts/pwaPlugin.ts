@@ -151,7 +151,7 @@ export function generateServiceWorker(options: {
     `    return;`,
     `  }`,
     "",
-    `  if (request.mode === "navigate") {`,
+    `  if (request.mode === "navigate" && (url.pathname === "/" || url.pathname === "/index.html")) {`,
     `    event.respondWith(`,
     `      caches`,
     `        .open(PRECACHE_NAME)`,
@@ -172,7 +172,17 @@ export function generateServiceWorker(options: {
   ].join("\n");
 }
 
-const REGISTER_SW_SOURCE = `if ("serviceWorker" in navigator) {\n  window.addEventListener("load", () => {\n    navigator.serviceWorker.register("/sw.js", {scope: "/"});\n  });\n}\n`;
+const REGISTER_SW_SOURCE = `if ("serviceWorker" in navigator) {
+  window.addEventListener("load", async () => {
+    try {
+      await navigator.serviceWorker.register("/sw.js", {scope: "/"});
+    } catch (error) {
+      // Offline support is optional. Keep the game usable when registration is blocked.
+      console.warn("Service worker registration failed", error);
+    }
+  });
+}
+`;
 
 export function pwaPlugin(options: PwaPluginOptions): Plugin {
   const precacheExtensions = options.precacheExtensions
