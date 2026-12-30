@@ -47,10 +47,12 @@ async function openGame(page: Page, sudoku = FIRST_PUZZLE, sudokuIndex = 1, coll
 
 async function continueIfPaused(page: Page) {
   const continueButton = page.getByRole("button", {name: "Continue"});
+  const pauseButton = page.getByRole("button", {name: "Pause"});
+  await expect(continueButton.or(pauseButton)).toBeVisible();
   if (await continueButton.isVisible()) {
     await continueButton.click();
   }
-  await expect(page.getByRole("button", {name: "Pause"})).toBeVisible();
+  await expect(pauseButton).toBeVisible();
 }
 
 async function openSettings(page: Page) {
