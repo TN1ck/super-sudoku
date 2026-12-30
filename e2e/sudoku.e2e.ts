@@ -1,3 +1,6 @@
+import * as fs from "node:fs";
+import * as http from "node:http";
+import * as path from "node:path";
 import {expect, Page, test} from "@playwright/test";
 
 const FIRST_PUZZLE = "534920700060007309900000010008700000496803002721594806000200940800046100003000000";
@@ -1437,3 +1440,84 @@ test("registers the service worker and loads puzzles offline", async ({context, 
     await context.setOffline(false);
   }
 });
+
+const MIME_TYPES: Record<string, string> = {
+  ".css": "text/css; charset=utf-8",
+  ".html": "text/html; charset=utf-8",
+  ".ico": "image/x-icon",
+  ".js": "application/javascript; charset=utf-8",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".txt": "text/plain; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
+};
+
+async function startRedirectingDistServer(mode: "cloudflare-index-redirect" | "root-to-index-redirect") {
+  const distDir = path.resolve(process.cwd(), "dist");
+  const server = http.createServer((req, res) => {
+    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+
+    if (mode === "cloudflare-index-redirect" && pathname === "/index.html") {
+      res.writeHead(308, {Location: "/"});
+      res.end();
+      return;
+    }
+
+    if (mode === "root-to-index-redirect" && pathname === "/") {
+      res.writeHead(308, {Location: "/index.html"});
+      res.end();
+      return;
+    }
+
+    const relPath = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
+    const filePath = path.resolve(distDir, relPath);
+    if (!filePath.startsWith(distDir) || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+      res.writeHead(404);
+      res.end("Not found");
+      return;
+    }
+
+    const contentType = MIME_TYPES[path.extname(filePath).toLowerCase()] ?? "application/octet-stream";
+    res.writeHead(200, {"Content-Type": contentType});
+    fs.createReadStream(filePath).pipe(res);
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  if (!address || typeof address === "string") {
+    throw new Error("Failed to bind redirecting dist server");
+  }
+
+  return {
+    url: `http://127.0.0.1:${address.port}`,
+    close: () => new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve()))),
+  };
+}
+
+for (const redirectMode of ["cloudflare-index-redirect", "root-to-index-redirect"] as const) {
+  test(`reloads cleanly online and offline behind ${redirectMode}`, async ({browser}) => {
+    const server = await startRedirectingDistServer(redirectMode);
+    const context = await browser.newContext();
+    const page = await context.newPage();
+
+    try {
+      await page.goto(server.url);
+      await expect(page.getByTestId("sudoku-board")).toBeVisible();
+      await waitForServiceWorker(page);
+
+      // Online reload must not fail with "Response served by service worker has redirections".
+      await page.reload();
+      await expect(page.getByTestId("sudoku-board")).toBeVisible();
+
+      // Offline reload must also succeed cleanly from precache.
+      await context.setOffline(true);
+      await page.reload();
+      await expect(page.getByTestId("sudoku-board")).toBeVisible();
+    } finally {
+      await context.setOffline(false);
+      await context.close();
+      await server.close();
+    }
+  });
+}

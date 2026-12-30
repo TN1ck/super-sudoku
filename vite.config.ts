@@ -109,7 +109,7 @@ export default defineConfig({
         },
       },
       {
-        files: ["scripts/**/*.{js,ts}", "playwright.config.ts", "vite.config.ts"],
+        files: ["scripts/**/*.{js,ts}", "e2e/**/*.ts", "playwright.config.ts", "vite.config.ts"],
         env: {
           node: true,
         },
