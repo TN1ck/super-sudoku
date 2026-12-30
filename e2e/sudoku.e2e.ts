@@ -1379,9 +1379,23 @@ test("aligns the Go back button on Select Game with the header action buttons", 
   }
 });
 
-test("registers the service worker and loads puzzles offline", async ({context, page}) => {
-  await openGame(page);
+test("keeps the game playable when service worker registration is rejected", async ({page}) => {
+  await page.addInitScript(() => {
+    navigator.serviceWorker.register = async () => {
+      throw new Error("Rejected");
+    };
+  });
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
 
+  await page.goto("/");
+  await expect(page.getByTestId("sudoku-board")).toBeVisible();
+  await page.getByRole("button", {name: "New game", exact: true}).click();
+  await expect(page.getByTestId("sudoku-preview-1")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+async function waitForServiceWorker(page: Page) {
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) {
@@ -1390,6 +1404,24 @@ test("registers the service worker and loads puzzles offline", async ({context, 
       });
     }
   });
+}
+
+test("serves robots.txt and the canonical sitemap even with the service worker active", async ({page}) => {
+  await page.goto("/");
+  await waitForServiceWorker(page);
+
+  const robots = await page.goto("/robots.txt");
+  expect(robots?.headers()["content-type"]).toContain("text/plain");
+  expect(await robots?.text()).toContain("Sitemap: https://supersudoku.org/sitemap.xml");
+
+  const sitemap = await page.goto("/sitemap.xml");
+  expect(sitemap?.headers()["content-type"]).toMatch(/(application|text)\/xml/);
+  expect(await sitemap?.text()).toContain("<loc>https://supersudoku.org/</loc>");
+});
+
+test("registers the service worker and loads puzzles offline", async ({context, page}) => {
+  await openGame(page);
+  await waitForServiceWorker(page);
 
   await context.setOffline(true);
   try {
