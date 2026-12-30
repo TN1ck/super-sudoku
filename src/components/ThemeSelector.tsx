@@ -1,5 +1,5 @@
 import * as React from "react";
-import clsx from "clsx";
+import clsx from "src/utils/clsx";
 import {useTranslation} from "src/i18n";
 import {useTheme} from "src/context/ThemeContext";
 import {THEMES} from "src/lib/themes";

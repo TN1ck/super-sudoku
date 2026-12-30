@@ -1,7 +1,7 @@
 import * as React from "react";
 import {ArrowCounterClockwise, Eraser, Lightbulb, NotePencil} from "src/components/Icons";
 import Button from "../Button";
-import clsx from "clsx";
+import clsx from "src/utils/clsx";
 import {CellCoordinates} from "src/lib/engine/types";
 import {useTranslation} from "src/i18n";
 
