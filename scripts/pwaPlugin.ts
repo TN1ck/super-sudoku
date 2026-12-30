@@ -53,7 +53,7 @@ export function collectPrecacheFiles(dir: string, extensions: ReadonlySet<string
         continue;
       }
       if (extensions.has(path.extname(entry.name).toLowerCase())) {
-        results.push(`/${relPath}`);
+        results.push(relPath === "index.html" ? "/" : `/${relPath}`);
       }
     }
   };
@@ -68,7 +68,8 @@ export function collectPrecacheFiles(dir: string, extensions: ReadonlySet<string
 export function computePrecacheVersion(dir: string, urls: readonly string[]): string {
   const hash = crypto.createHash("sha256");
   for (const url of urls) {
-    const filePath = path.join(dir, url.replace(/^\//, ""));
+    const relPath = url === "/" ? "index.html" : url.replace(/^\//, "");
+    const filePath = path.join(dir, relPath);
     hash.update(url);
     hash.update("\0");
     hash.update(fs.readFileSync(filePath));
@@ -88,11 +89,35 @@ export function generateServiceWorker(options: {
     `const FONT_CACHE_NAME = "google-fonts-cache";`,
     `const FONT_ORIGINS = ${JSON.stringify(options.fontOrigins)};`,
     `const PRECACHE_URLS = ${JSON.stringify(options.precacheUrls)};`,
+    `const PRECACHE_URL_SET = new Set(PRECACHE_URLS);`,
     `const PRECACHE_BATCH_SIZE = 6;`,
+    "",
+    `async function cleanResponse(response) {`,
+    `  if (!response.redirected) {`,
+    `    return response;`,
+    `  }`,
+    `  const body = await response.arrayBuffer();`,
+    `  return new Response(body, {`,
+    `    headers: response.headers,`,
+    `    status: response.status,`,
+    `    statusText: response.statusText,`,
+    `  });`,
+    `}`,
+    "",
+    `async function precacheUrl(cache, url) {`,
+    `  const request = new Request(url, {`,
+    `    cache: url.startsWith("/assets/") ? "default" : "reload",`,
+    `  });`,
+    `  const response = await fetch(request);`,
+    `  if (!response.ok) {`,
+    `    throw new Error(\`Precache request failed for \${url}: \${response.status}\`);`,
+    `  }`,
+    `  await cache.put(url, await cleanResponse(response));`,
+    `}`,
     "",
     `async function precacheAll(cache, urls) {`,
     `  for (let i = 0; i < urls.length; i += PRECACHE_BATCH_SIZE) {`,
-    `    await cache.addAll(urls.slice(i, i + PRECACHE_BATCH_SIZE));`,
+    `    await Promise.all(urls.slice(i, i + PRECACHE_BATCH_SIZE).map((url) => precacheUrl(cache, url)));`,
     `  }`,
     `}`,
     "",
@@ -151,13 +176,19 @@ export function generateServiceWorker(options: {
     `    return;`,
     `  }`,
     "",
-    `  if (request.mode === "navigate" && (url.pathname === "/" || url.pathname === "/index.html")) {`,
-    `    event.respondWith(`,
-    `      caches`,
-    `        .open(PRECACHE_NAME)`,
-    `        .then((cache) => cache.match("/index.html"))`,
-    `        .then((cached) => cached || fetch(request)),`,
-    `    );`,
+    `  if (request.mode === "navigate") {`,
+    `    if (url.pathname === "/" || url.pathname === "/index.html") {`,
+    `      event.respondWith(`,
+    `        caches`,
+    `          .open(PRECACHE_NAME)`,
+    `          .then((cache) => cache.match("/"))`,
+    `          .then((cached) => (cached ? cleanResponse(cached) : fetch(request))),`,
+    `      );`,
+    `    }`,
+    `    return;`,
+    `  }`,
+    "",
+    `  if (!PRECACHE_URL_SET.has(url.pathname)) {`,
     `    return;`,
     `  }`,
     "",
@@ -165,7 +196,7 @@ export function generateServiceWorker(options: {
     `    caches`,
     `      .open(PRECACHE_NAME)`,
     `      .then((cache) => cache.match(url.pathname))`,
-    `      .then((cached) => cached || fetch(request)),`,
+    `      .then((cached) => (cached ? cleanResponse(cached) : fetch(request))),`,
     `  );`,
     `});`,
     "",
@@ -175,7 +206,7 @@ export function generateServiceWorker(options: {
 const REGISTER_SW_SOURCE = `if ("serviceWorker" in navigator) {
   window.addEventListener("load", async () => {
     try {
-      await navigator.serviceWorker.register("/sw.js", {scope: "/"});
+      await navigator.serviceWorker.register("/sw.js", {scope: "/", updateViaCache: "none"});
     } catch (error) {
       // Offline support is optional. Keep the game usable when registration is blocked.
       console.warn("Service worker registration failed", error);
