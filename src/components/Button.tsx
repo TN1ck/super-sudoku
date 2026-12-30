@@ -1,4 +1,4 @@
-import clsx from "clsx";
+import clsx from "src/utils/clsx";
 import React from "react";
 
 type ButtonVariant = "default" | "accent" | "note" | "note-subtle" | "muted" | "danger";

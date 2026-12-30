@@ -1,4 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vite-plus/test";
+import {clsx} from "./clsx";
 import {formatDuration} from "./format";
 import {createGameSearchParams, parseGameSearchParams} from "./gameUrl";
 import {throttle} from "./throttle";
@@ -13,6 +14,14 @@ import {
   squareIndex,
   stringifySudoku,
 } from "src/lib/engine/utility";
+
+describe("clsx", () => {
+  it("joins truthy strings, numbers, and object keys while ignoring falsy values", () => {
+    expect(clsx("a", false, null, undefined, "", "b", 1)).toBe("a b 1");
+    expect(clsx("base", {active: true, disabled: false, optional: undefined}, "end")).toBe("base active end");
+    expect(clsx()).toBe("");
+  });
+});
 
 describe("formatDuration", () => {
   it("formats zero and standard durations", () => {

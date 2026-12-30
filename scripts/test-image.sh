@@ -98,7 +98,7 @@ assert_match "$manifest_headers" 'Cache-Control: no-cache' 'manifest Cache-Contr
 sw_headers=$("$engine" exec "$name" wget -S -O /tmp/sw.js http://127.0.0.1:8080/sw.js 2>&1)
 assert_match "$sw_headers" 'Content-Type: (application|text)/javascript' 'sw.js Content-Type'
 assert_match "$sw_headers" 'Cache-Control: no-cache' 'sw.js Cache-Control'
-"$engine" exec "$name" grep -q 'workbox' /tmp/sw.js
+"$engine" exec "$name" grep -q 'super-sudoku-precache-' /tmp/sw.js
 
 # Verify hashed bundle asset has immutable caching and gzip compression
 asset_path=$("$engine" exec "$name" grep -oE '/assets/index-[^"]+\.js' /tmp/index.html | head -n 1)

@@ -1376,3 +1376,30 @@ test("aligns the Go back button on Select Game with the header action buttons", 
     expect(goBackStyle).toEqual(newGameStyle);
   }
 });
+
+test("registers the service worker and loads puzzles offline", async ({context, page}) => {
+  await openGame(page);
+
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise<void>((resolve) => {
+        navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), {once: true});
+      });
+    }
+  });
+
+  await context.setOffline(true);
+  try {
+    await page.reload();
+    await expect(page.getByTestId("sudoku-board")).toBeVisible();
+
+    await page.getByRole("button", {name: "New game", exact: true}).click();
+    await expect(page.getByTestId("sudoku-preview-1")).toBeVisible();
+
+    await page.getByRole("button", {name: "Evil", exact: true}).click();
+    await expect(page.getByTestId("sudoku-preview-1")).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+});
